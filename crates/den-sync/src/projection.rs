@@ -4,7 +4,7 @@
 
 use crate::index;
 use crate::library_v4::{self, doc::Kind, state};
-use crate::series::{continue_entry, ContinueInput};
+use crate::series::{continue_entry, watched, ContinueInput};
 use crate::wire::{canonical, stamp};
 use den_assistant::{
     ContinueRow, Media, ProjectionRows, ProjectionTitle, RatedRow, SeenRow, WatchlistRow,
@@ -15,7 +15,6 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
-const WATCHED: f64 = 0.95;
 const RANDOM_INFO: &[u8] = b"den/assistant/projection/grant/v1\0";
 
 /// What a projection is built from: the library's documents, the series layouts the client knows, and the log head
@@ -246,7 +245,7 @@ pub fn lists(lib: &Library, now: i64) -> Result<Lists, String> {
                     if latest.is_none_or(|l| at > l.0) {
                         latest = Some((at, *season, episode, fraction));
                     }
-                    if fraction >= WATCHED && finished.is_none_or(|f| (at, *season, episode) > f) {
+                    if watched(fraction) && finished.is_none_or(|f| (at, *season, episode) > f) {
                         finished = Some((at, *season, episode));
                     }
                 }

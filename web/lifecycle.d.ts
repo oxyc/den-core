@@ -7,6 +7,7 @@ export const STARTUP_OPERATIONS: readonly [
   'issue',
   'episode_mark',
   'continue_entry',
+  'continue_entries',
   'episode_state_v4',
   'profiles_validate',
   'profiles_seed_preferences',

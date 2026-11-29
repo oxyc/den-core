@@ -11,6 +11,9 @@ const STARTUP_OPS = new Set(STARTUP_OPERATIONS);
 // Stamp issuance is synchronous in shared Clock callers that can run before an awaited command boundary. Keep it in
 // deferred too, where writes use it directly, rather than forcing every caller to know which module is active.
 const SHARED_OPS = new Set(['issue']);
+// The Apple apps' and Hearth's alone: every browser module refuses them (den-sync's `audio-pick` and `apple`).
+const NATIVE_ONLY = new Set(['audio_pick', 'aired_episodes', 'series_state', 'commands', 'retry',
+  'profile_household_audit', 'profile_policy_normalize_legacy']);
 assert.equal(STARTUP_OPS.size, STARTUP_OPERATIONS.length, 'startup operation manifest has no duplicates');
 for (const op of STARTUP_OPERATIONS) assert.equal(isStartupOperation(op), true);
 assert.equal(isStartupOperation('apply_write'), false);
@@ -62,11 +65,6 @@ fixtures.push({
       request: { op: 'profiles_materialize', document: {} },
       error: 'profiles_migration_required',
     },
-    {
-      name: 'deferred derives a watch row name',
-      request: { op: 'watch_name', media: 'tv', id: 1399, season: 1, episode: 1 },
-      ok: 'wat:tv:1399:1:0',
-    },
   ],
 });
 // The stored subtitle choice and page language decide the first frame: read in startup, before deferred policy.
@@ -104,8 +102,8 @@ const coveredStartup = new Set();
 for (const fixture of fixtures) {
   for (const test of fixture.cases) {
     if (test.request.op.startsWith('assistant_') || test.request.op === 'recovery_derive') continue;
-    // Native and Hearth only: neither lifecycle module carries it.
-    if (test.request.op === 'audio_pick') {
+    // Native (and Hearth) only: neither lifecycle module carries them.
+    if (NATIVE_ONLY.has(test.request.op)) {
       for (const own of [evaluateStartup, evaluateDeferred]) {
         assert.equal(JSON.parse(own(JSON.stringify(test.request))).error, 'invalid_request', test.name);
       }
@@ -154,8 +152,8 @@ console.log(
 // History, the watchlist and the newest stamp answered in one call each, in place of a policy call per document.
 const budgets = new Map([
   // `new_episodes` (Home's Coming up and new episodes, asked in the content Worker, which loads only startup): 8.5 KB.
-  ['den_core_startup', 534_000],
-  ['den_core_deferred', 860_000],
+  ['den_core_startup', 510_000],
+  ['den_core_deferred', 732_000],
 ]);
 let combined = 0;
 for (const [module, budget] of budgets) {
@@ -167,5 +165,5 @@ for (const [module, budget] of budgets) {
   console.log(`PASS: ${module}_bg.wasm ${bytes} raw, ${gzip} gzip (budget ${budget})`);
 }
 // `subtitle_pick` (the player's automatic subtitle, in deferred) added 8 KB.
-assert.ok(combined <= 1_331_000, `lifecycle modules total ${combined} bytes (budget 1331000)`);
-console.log(`PASS: lifecycle modules total ${combined} raw (budget 1331000)`);
+assert.ok(combined <= 1_242_000, `lifecycle modules total ${combined} bytes (budget 1242000)`);
+console.log(`PASS: lifecycle modules total ${combined} raw (budget 1242000)`);

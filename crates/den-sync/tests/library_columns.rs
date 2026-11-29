@@ -1,8 +1,8 @@
-//! `LibraryColumns` against today's per-document ops. Home, Continue, History, the watchlist and the newest stamp are
-//! the clients' folds; den-edge's `libraryColumns.test.ts` holds them to the web's own code over the per-document ops.
-//! Here: the assistant's lists against `assistant_projection` over the documents, `pending` against
-//! `pending_targets_v4`, `newest` against den-edge's `documentNewest`, an edited index against a rebuilt one, and the
-//! stateless op against the index. The boundary-cost comparison is `#[ignore]`d; run it with
+//! `LibraryColumns` against today's per-document ops. Home, History and the newest stamp are the clients' folds;
+//! den-edge's `libraryColumns.test.ts` holds them to the web's own code over the per-document ops. Here: the
+//! assistant's lists against `assistant_projection` over the documents, `pending` against `pending_targets_v4`, `newest`
+//! against den-edge's `documentNewest`, and an edited index against a rebuilt one. The boundary-cost comparison is
+//! `#[ignore]`d; run it with
 //! `cargo test --release -p den-sync --test library_columns -- --ignored --nocapture`.
 
 use den_sync::{evaluate, ColumnsLayouts, LibraryColumns};
@@ -158,8 +158,6 @@ fn lists(columns: &LibraryColumns, now: i64) -> Value {
     json!({
         "home": columns.home(now).to_json(),
         "history": columns.history(now).to_json(),
-        "watchlist": columns.watchlist(now).to_json(),
-        "continue": columns.continuing(now, &layouts, None).to_json(),
         "newest": columns.newest(now).to_json(),
         "assistant": columns.assistant(now, &layouts),
     })
@@ -224,8 +222,8 @@ fn a_watchlist_removal_keeps_what_was_watched() {
     for expected in [(1.0, 84773.0, 2.0), (0.0, 603.0, 0.0), (1.0, 1399.0, 2.0)] {
         assert!(rows.contains(&expected), "{expected:?} in {rows:?}");
     }
-    let watchlist = index(&documents).watchlist(NOW).to_json();
-    assert_eq!(watchlist["watchlist.id"], json!([]));
+    let home = index(&documents).home(NOW).to_json();
+    assert_eq!(home["watchlist.id"], json!([]));
     // The assistant's Seen keeps every play.
     let counts = ok(&evaluate(
         &json!({"op": "assistant_projection", "library": "4c1b7a0e9d3f2c8b5a6e1d0f7c3b9a2e", "head": 1,
@@ -235,18 +233,6 @@ fn a_watchlist_removal_keeps_what_was_watched() {
         .clone();
     assert_eq!(counts["seen"], 5, "{counts}");
     assert_eq!(counts["watchlist"], 0, "{counts}");
-}
-
-#[test]
-fn the_stateless_op_answers_as_the_index() {
-    for documents in [household(), varied()] {
-        let answer = ok(&evaluate(
-            &json!({"op": "library_columns", "documents": documents, "layouts": layouts(), "now": NOW,
-                "queries": ["home", "history", "watchlist", "continue", "newest", "assistant"]})
-            .to_string(),
-        ));
-        assert_eq!(answer, lists(&index(&documents), NOW));
-    }
 }
 
 /// `assistant_projection` from the index's lists equals it from the documents: the same digest over the expanded
@@ -502,10 +488,7 @@ fn boundary_cost_of_home_then_history() {
         columns.home(NOW);
         columns.history(NOW);
     });
-    let layouts = ColumnsLayouts::default();
     let others = time(9, || {
-        columns.continuing(NOW, &layouts, None);
-        columns.watchlist(NOW);
         columns.newest(NOW);
     });
     let fmt = |(m, lo, hi): (f64, f64, f64)| format!("{m:.1} ms ({lo:.1}–{hi:.1})");
@@ -524,7 +507,7 @@ fn boundary_cost_of_home_then_history() {
         fmt(queries)
     );
     println!(
-        "columns-bench native: continue + watchlist + newest from the index: {}",
+        "columns-bench native: newest from the index: {}",
         fmt(others)
     );
 }

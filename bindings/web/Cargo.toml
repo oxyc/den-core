@@ -13,6 +13,7 @@ den-sync = { path = "../../crates/den-sync", default-features = false }
 wasm-bindgen = "=0.2.130"
 
 [features]
-default = ["tracker-delivery", "profile-admin"]
+default = ["tracker-delivery", "profile-admin", "recovery-code"]
+recovery-code = ["den-sync/recovery-code"]
 tracker-delivery = ["den-sync/tracker-delivery"]
 profile-admin = ["den-sync/profile-admin"]

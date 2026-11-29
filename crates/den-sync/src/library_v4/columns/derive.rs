@@ -122,8 +122,8 @@ pub(super) fn episode(r: &Register, floor: i64, now: i64) -> Episode<'_> {
     let value = visible.and_then(|p| p.value);
     let viewing = r.progress.as_ref().map_or(0, |p| p.viewing);
     Episode {
-        watched: value.is_some_and(|v| v >= 0.95) || (visible.is_none() && imported),
-        resume: visible.filter(|_| value.is_some_and(|v| (0.02..0.95).contains(&v))),
+        watched: value.is_some_and(crate::series::watched) || (visible.is_none() && imported),
+        resume: visible.filter(|_| value.is_some_and(crate::series::resumable)),
         watched_at: plays
             .iter()
             .find(|(key, _)| *key == viewing as i64)

@@ -23,12 +23,12 @@ use super::doc::{identity, Kind};
 use super::{decode, into_readable};
 use read::{SeasonDoc, Strings, TitleDoc};
 use serde_json::value::RawValue;
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::cmp::Ordering;
 
 pub(crate) use crate::index::{indices, permute, sort, Index};
 pub use apply::Applied;
-pub use lists::{Airing, Layouts};
+pub use lists::Layouts;
 
 /// A title's `type:id` key as one number: the TMDB id, then 1 for a series.
 pub(crate) fn code(tv: bool, id: u64) -> u64 {
@@ -94,7 +94,7 @@ impl Answer {
         self.columns.push((name.to_owned(), column));
     }
 
-    /// The columns as one JSON object, `NaN` as `null`: the stateless `library_columns` op's form.
+    /// The columns as one JSON object, `NaN` as `null`.
     pub fn to_json(&self) -> Value {
         let columns = self.columns.iter().map(|(name, column)| {
             let value = match column {
@@ -320,41 +320,6 @@ impl Columns {
         let deliver: Value = serde_json::from_str(deliver).map_err(|_| "invalid_request")?;
         self.pending(&deliver, now)
     }
-}
-
-/// `library_columns` (stateless): `documents` read into an index once and the named `queries` answered from it, each
-/// as its columns' JSON. `layouts` and `airing` are `continue`'s; `layouts` is also `assistant`'s.
-pub fn answer(
-    documents: Vec<Value>,
-    queries: &[String],
-    now: i64,
-    layouts: Option<&Value>,
-    airing: Option<&Value>,
-) -> Result<Value, String> {
-    let mut columns = Columns::new();
-    let texts = documents
-        .iter()
-        .map(serde_json::value::to_raw_value)
-        .collect::<Result<_, _>>()
-        .map_err(|_| "invalid_request")?;
-    columns.upsert(texts)?;
-    let layouts = Layouts::read(layouts.unwrap_or(&Value::Null))?;
-    let airing = airing.map(Airing::read).transpose()?;
-    let mut out = Map::new();
-    for query in queries {
-        let value = match query.as_str() {
-            "home" => columns.home(now).to_json(),
-            "history" => columns.history(now).to_json(),
-            "watchlist" => columns.watchlist(now).to_json(),
-            "continue" => columns.continuing(now, &layouts, airing.as_ref()).to_json(),
-            "newest" => columns.newest(now).to_json(),
-            #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
-            "assistant" => columns.assistant(now, &layouts),
-            _ => return Err("unknown_query".into()),
-        };
-        out.insert(query.clone(), value);
-    }
-    Ok(Value::Object(out))
 }
 
 #[cfg(test)]

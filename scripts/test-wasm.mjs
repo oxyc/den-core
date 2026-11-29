@@ -15,23 +15,17 @@ const fixtures = ['policy-v1.json', 'policy-v4.json', 'profiles-v1.json'].map(na
 // Optional operations run in their own modules, and every module refuses operations outside its capability.
 const assistant = (request) => typeof request.op === 'string' && request.op.startsWith('assistant_');
 const recovery = (request) => request.op === 'recovery_derive';
-// `library_columns` and `continue_row` are the startup module's (test-wasm-lifecycle.mjs runs its cases there); this
-// core refuses them.
-const columns = (request) => request.op === 'library_columns' || request.op === 'continue_row';
-// `audio_pick` is the native binding's and Hearth's alone (a browser's Remux picks for it); every web module refuses it.
-const nativeOnly = (request) => request.op === 'audio_pick';
+// `audio_pick` is the native binding's and Hearth's alone (a browser's Remux picks for it), and the `apple` ops only the
+// Apple apps call: every web module refuses them.
+const NATIVE_ONLY = new Set(['audio_pick', 'aired_episodes', 'series_state', 'commands', 'retry',
+  'profile_household_audit', 'profile_policy_normalize_legacy']);
+const nativeOnly = (request) => NATIVE_ONLY.has(request.op);
 let count = 0;
 let assistantCount = 0;
 let recoveryCount = 0;
-let columnsCount = 0;
 let nativeOnlyCount = 0;
 for (const fixture of fixtures) {
   for (const test of fixture.cases) {
-    if (columns(test.request)) {
-      assert.equal(JSON.parse(evaluate(JSON.stringify(test.request))).error, 'invalid_request', test.name);
-      columnsCount++;
-      continue;
-    }
     if (nativeOnly(test.request)) {
       for (const own of [evaluate, evaluateAssistant, evaluateRecovery]) {
         assert.equal(JSON.parse(own(JSON.stringify(test.request))).error, 'invalid_request', test.name);
@@ -131,7 +125,6 @@ assert.deepEqual(JSON.parse(evaluate(deepWire)), {version: 1, error: 'invalid_re
 count++;
 assert.ok(assistantCount > 0);
 assert.ok(recoveryCount > 0);
-assert.ok(columnsCount > 0);
 assert.ok(nativeOnlyCount > 0);
 console.log(`PASS: ${count} shared contract cases through real WASM (${assistantCount} assistant, ${recoveryCount} recovery)`);
 
@@ -139,8 +132,8 @@ console.log(`PASS: ${count} shared contract cases through real WASM (${assistant
 // costs (Den Web runs two library Workers). Keep enough headroom for toolchain noise without giving the compact
 // request boundary's savings back.
 for (const [module, budget] of [
-  ['den_core', 920_000],
-  ['den_core_assistant', 550_000],
+  ['den_core', 815_000],
+  ['den_core_assistant', 497_000],
   ['den_core_recovery', 140_000],
 ]) {
   const bytes = statSync(new URL(`../web/generated/${module}_bg.wasm`, import.meta.url)).size;
@@ -153,8 +146,8 @@ const tizen3Gzip = gzipSync(tizen3, {level: 9}).byteLength;
 // `new_episodes` added 32 KB (6 KB gzip): Tizen 3 draws Home's Coming up and new episodes through this core too.
 // `subtitle_pick` added 21 KB (1.5 KB gzip): the TV player picks its automatic subtitle through this core as the
 // browser does.
-assert.ok(tizen3.byteLength <= 2_130_000, `den_core.js is ${tizen3.byteLength} bytes, over its 2130000-byte budget`);
-assert.ok(tizen3Gzip <= 617_000, `den_core.js gzip is ${tizen3Gzip} bytes, over its 617000-byte budget`);
+assert.ok(tizen3.byteLength <= 1_975_000, `den_core.js is ${tizen3.byteLength} bytes, over its 1975000-byte budget`);
+assert.ok(tizen3Gzip <= 572_000, `den_core.js gzip is ${tizen3Gzip} bytes, over its 572000-byte budget`);
 console.log(`PASS: Tizen 3 core ${tizen3.byteLength} bytes, ${tizen3Gzip} gzip`);
 
 // Exercise the pointer-only wasm2js transport too: the generic browser and native contracts use the same den-sync

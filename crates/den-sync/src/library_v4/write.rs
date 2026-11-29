@@ -5,6 +5,7 @@ use super::doc::{play_key, safe_u64, Identity, Kind};
 use super::jcs;
 use super::merge::{later, select};
 use super::state;
+use crate::series::watched;
 use crate::watch;
 use crate::wire::{stamp, Stamp};
 use serde_json::{json, Map, Value};
@@ -160,12 +161,12 @@ fn episode_progress(
         .unwrap_or(0);
     let state = watch::episode_state(&Value::Object(register.clone()), resets, now)?;
     let value = write["value"].as_f64().ok_or("invalid_progress")?;
-    // A finished viewing ends when playback goes back below 0.95, not on its next finishing tick: the player keeps
+    // A finished viewing ends when playback goes back below watched, not on its next finishing tick: the player keeps
     // writing through the credits, and each of those ticks would otherwise be another play.
-    let finished = value < 0.95
+    let finished = !watched(value)
         && stored
             .as_ref()
-            .is_some_and(|p| p["value"].as_f64().unwrap_or(0.0) >= 0.95);
+            .is_some_and(|p| watched(p["value"].as_f64().unwrap_or(0.0)));
     let hidden = stored
         .as_ref()
         .is_some_and(|p| stamp(&p["at"]).is_ok_and(|s| effective_t(&s, now) <= reset));
@@ -182,7 +183,7 @@ fn episode_progress(
         return Ok(());
     }
     register.insert("progress".into(), progress_value(write, at, next)?);
-    if value >= 0.95 {
+    if watched(value) {
         add_play(register, next, at.0 as u64);
     }
     Ok(())
@@ -202,7 +203,7 @@ fn episode_mark_watched(
     let reset = floor(resets, now);
     let viewing = state["viewing"].as_u64().unwrap_or(0);
     let finished_hidden = register.get("progress").is_some_and(|p| {
-        p["value"].as_f64().unwrap_or(0.0) >= 0.95
+        watched(p["value"].as_f64().unwrap_or(0.0))
             && stamp(&p["at"]).is_ok_and(|s| effective_t(&s, now) <= reset)
     });
     let next = if finished_hidden || hidden_play(register, viewing, reset) {
@@ -407,15 +408,15 @@ fn film_progress(
         .as_ref()
         .and_then(|r| r["value"].as_f64())
         .unwrap_or(0.0);
-    let watched = title.get("status").and_then(|s| s["value"].as_str()) == Some("watched");
+    let status_watched = title.get("status").and_then(|s| s["value"].as_str()) == Some("watched");
     let watch = title
         .get("watch")
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    // As for an episode, a finished resume starts the next viewing only once playback is back below 0.95.
-    let next = if (resumed >= 0.95 && value < 0.95)
-        || (watched && resumed < 0.95)
+    // As for an episode, a finished resume starts the next viewing only once playback is back below watched.
+    let next = if (watched(resumed) && !watched(value))
+        || (status_watched && !watched(resumed))
         || hidden_play(&watch, viewing, 0)
     {
         viewing + 1
@@ -430,7 +431,7 @@ fn film_progress(
     // above 0 makes it `inProgress`, and 0 leaves it. So a watched film played again is in progress in its new
     // viewing, and the next tick stays there. Written when the value changes or a viewing starts, so a rewatch
     // finished in one write carries its own stamp.
-    let status = if value >= 0.95 {
+    let status = if watched(value) {
         Some("watched")
     } else if value > 0.0 {
         Some("inProgress")
@@ -441,7 +442,7 @@ fn film_progress(
     if let Some(status) = status.filter(|s| stored != Some(*s) || next != viewing) {
         title.insert("status".into(), json!({"value": status, "at": at}));
     }
-    if value >= 0.95 {
+    if watched(value) {
         let mut watch = watch;
         if watch.is_empty() {
             watch = default_register();

@@ -81,30 +81,6 @@ impl LibraryColumns {
         ColumnsAnswer(self.0.history(now as i64))
     }
 
-    pub fn watchlist(&self, now: f64) -> ColumnsAnswer {
-        ColumnsAnswer(self.0.watchlist(now as i64))
-    }
-
-    /// Continue Watching with `layouts` (JSON, by TMDB id) and `airing` (JSON, or none).
-    pub fn continuing(
-        &self,
-        now: f64,
-        layouts: &str,
-        airing: Option<String>,
-    ) -> Result<ColumnsAnswer, JsError> {
-        let layouts = den_sync::ColumnsLayouts::read_text(layouts).map_err(refused)?;
-        let airing = airing
-            .as_deref()
-            .map(den_sync::ColumnsAiring::read_text)
-            .transpose()
-            .map_err(refused)?;
-        Ok(ColumnsAnswer(self.0.continuing(
-            now as i64,
-            &layouts,
-            airing.as_ref(),
-        )))
-    }
-
     /// The newest stamp and when an answer next changes with no write.
     pub fn newest(&self, now: f64) -> ColumnsAnswer {
         ColumnsAnswer(self.0.newest(now as i64))

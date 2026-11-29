@@ -1,10 +1,10 @@
 //! `LibraryColumns::apply` / `apply_batch` / `merge` against the per-document ops they stand in for: for every
-//! `apply_write`, `doc_merge` and `write_back_v4` case of the binding contract and for a random sequence of writes over
+//! `apply_write` and `doc_merge` case of the binding contract and for a random sequence of writes over
 //! den-edge's big-library household, the index after the held-index op equals an index rebuilt from the documents the
 //! old ops produced, and each document's bytes are `doc_encode`'s. The boundary-cost comparison is `#[ignore]`d; run it
 //! with `cargo test --release -p den-sync --test columns_apply -- --ignored --nocapture`.
 
-use den_sync::{evaluate, ColumnsApplied, ColumnsLayouts, LibraryColumns};
+use den_sync::{evaluate, ColumnsApplied, LibraryColumns};
 use serde_json::{json, Map, Value};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::BTreeMap;
@@ -91,13 +91,10 @@ fn index(documents: &[Value]) -> LibraryColumns {
 
 /// Everything an index answers: its documents in order, and every list.
 fn snapshot(columns: &LibraryColumns, now: i64) -> Value {
-    let layouts = ColumnsLayouts::default();
     json!({
         "documents": serde_json::from_str::<Value>(&columns.documents_text()).unwrap(),
         "home": columns.home(now).to_json(),
         "history": columns.history(now).to_json(),
-        "watchlist": columns.watchlist(now).to_json(),
-        "continue": columns.continuing(now, &layouts, None).to_json(),
         "newest": columns.newest(now).to_json(),
     })
 }
@@ -242,54 +239,6 @@ fn merge_is_doc_merge() {
         }
     }
     assert_eq!(compared, 43);
-}
-
-/// `write_back_v4` as the index does it: the log's documents held, each held document merged in, the kept writes
-/// applied as a batch. What is written back, and each kept write's drop reason, are the op's.
-#[test]
-fn merge_then_apply_is_write_back() {
-    let mut compared = 0;
-    for case in fixture() {
-        let request = &case["request"];
-        if request["op"] != "write_back_v4" {
-            continue;
-        }
-        let label = case["name"].as_str().unwrap();
-        let now = request["now"].as_i64().unwrap();
-        let log = request["log"].as_array().unwrap();
-        let mut columns = index(log);
-        for document in request["documents"].as_array().unwrap() {
-            // A held document the op discards, or one the log has in a newer format, is refused here.
-            let _ = columns.merge(document);
-        }
-        let kept = request["kept"].as_array().cloned().unwrap_or_default();
-        let applied = columns.apply_batch(&kept, now, false).unwrap();
-        let ok = &case["ok"];
-        for drop in ok["dropped"].as_array().unwrap() {
-            if let Some(index) = drop["kept"].as_u64() {
-                assert_eq!(applied.outcomes[index as usize], drop["reason"], "{label}");
-            }
-        }
-        let writes: Vec<Value> = ok["writes"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|w| w["document"].clone())
-            .collect();
-        let expected = index(&overlaid(log, &writes));
-        let by_name = |columns: &LibraryColumns| -> BTreeMap<String, Value> {
-            let documents: Vec<Value> = serde_json::from_str(&columns.documents_text()).unwrap();
-            documents.into_iter().map(|d| (name(&d), d)).collect()
-        };
-        assert_eq!(by_name(&columns), by_name(&expected), "{label}");
-        // A document a kept write changed carries the op's bytes.
-        for (n, bytes) in &applied.documents {
-            let document = writes.iter().find(|w| name(w) == *n).unwrap();
-            assert_eq!(Some(base64(bytes)), encode(document, true), "{label}: {n}");
-        }
-        compared += 1;
-    }
-    assert_eq!(compared, 7);
 }
 
 #[test]

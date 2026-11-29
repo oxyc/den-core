@@ -4,6 +4,7 @@
 use super::doc::{entry_order, identity, safe_u64, sanitize, Identity, Kind, FORMAT};
 use super::jcs;
 use super::state;
+use crate::series::watched;
 use crate::watch;
 use crate::wire::{stamp, Stamp};
 use serde::Serialize;
@@ -175,7 +176,7 @@ fn episode_value(
                 .as_ref()
                 .is_some_and(|at| effective_t(at, now) > reset_floor)
         });
-        let real = visible.is_some_and(|p| p["value"].as_f64().unwrap_or(0.0) >= 0.95);
+        let real = visible.is_some_and(|p| watched(p["value"].as_f64().unwrap_or(0.0)));
         let at = if real {
             progress_at.clone().unwrap_or_default()
         } else {
@@ -206,7 +207,7 @@ fn episode_value(
     // A watched state hidden by a covering reset (v3 §6 *Targets and values*), judged as v3 §5 hides it: finished
     // progress whose `t` is not after the reset, or `imported` with no visible imported play later than the reset.
     // Visible plays are already later than every covering reset.
-    let finished_hidden = progress.is_some_and(|p| p["value"].as_f64().unwrap_or(0.0) >= 0.95)
+    let finished_hidden = progress.is_some_and(|p| watched(p["value"].as_f64().unwrap_or(0.0)))
         && progress_at
             .as_ref()
             .is_some_and(|at| effective_t(at, now) <= reset_floor);

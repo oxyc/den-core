@@ -1,5 +1,6 @@
 use super::*;
 use crate::library_v4::{readable, state};
+use serde_json::Map;
 
 const NOW: i64 = 4_000;
 const DAY: i64 = 86_400_000;
@@ -236,12 +237,6 @@ fn a_title_listed_again_is_the_newest_addition() {
     ];
     let columns = index(&documents);
     let ids = [84773.0, 551.0, 550.0];
-    let watchlist = columns.watchlist(NOW);
-    assert_eq!(watchlist.numbers("watchlist.id"), Some(&ids[..]));
-    assert_eq!(
-        watchlist.numbers("watchlist.added_at"),
-        Some(&[3500.0, 3000.0, 2000.0][..])
-    );
     assert_eq!(columns.home(NOW).numbers("watchlist.id"), Some(&ids[..]));
 
     let expected = json!([
