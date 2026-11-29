@@ -18,6 +18,7 @@ mod projection;
 mod recovery;
 mod series;
 mod sources;
+mod subtitles;
 mod watch;
 mod web_core;
 mod wire;
@@ -64,6 +65,7 @@ pub use series::{
     SeasonCount, UPCOMING_DAYS,
 };
 pub use sources::{outcome as source_outcome, wait as source_wait};
+pub use subtitles::pick as subtitle_pick;
 pub use watch::{lease, receipt_row_name, watch_row_name};
 pub use wire::{capture, merge, Stamp};
 
@@ -466,6 +468,8 @@ enum Request {
     SourceOutcome(serde_json::Map<String, Value>),
     /// den#723: how long a source lookup has waited → its phase, and when its one automatic retry runs.
     SourceWait(serde_json::Map<String, Value>),
+    /// den-edge#1480: the subtitle a playback turns on by itself, from the viewer's setting, the audio and the tracks.
+    SubtitlePick(serde_json::Map<String, Value>),
     /// Recovery code §2: 22 random bytes (hex) from the platform's CSPRNG → `{code, data}`.
     RecoveryCode {
         random: String,
@@ -1762,6 +1766,7 @@ fn run(request: Request) -> Result<Value, String> {
         }
         Request::SourceOutcome(input) => source_outcome(&input),
         Request::SourceWait(input) => source_wait(&input),
+        Request::SubtitlePick(input) => subtitle_pick(&input),
     }
 }
 
