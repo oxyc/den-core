@@ -8,7 +8,6 @@ mod delivery;
 mod downloads;
 mod episodes;
 mod events;
-mod headings;
 mod index;
 mod library_v4;
 mod new_episodes;
@@ -39,11 +38,10 @@ pub use downloads::{
 };
 pub use episodes::episode_mark;
 pub use events::commands;
-pub use headings::{normalize_v1 as heading_v1, Heading, HeadingArgument};
 #[cfg(feature = "library-columns")]
 pub use library_v4::columns::{
-    Airing as ColumnsAiring, Answer as ColumnsAnswer, Applied as ColumnsApplied,
-    Columns as LibraryColumns, Layouts as ColumnsLayouts,
+    Answer as ColumnsAnswer, Applied as ColumnsApplied, Columns as LibraryColumns,
+    Layouts as ColumnsLayouts,
 };
 pub use new_episodes::{new_episodes, COMING_UP_DAYS, FRESH_DAYS};
 pub use preferences::{
@@ -60,13 +58,12 @@ pub use profiles::{
     validate_input as profiles_validate_input,
 };
 pub use series::{
-    aired_episodes, continue_entry, continue_row, continue_target, episode_after, is_aired,
-    series_state, ContinueInput, ContinueMark, Coord, DatedEpisode, Finished, LastPlayed,
-    SeasonCount, UPCOMING_DAYS,
+    aired_episodes, continue_entry, episode_after, is_aired, series_state, ContinueInput,
+    ContinueMark, Coord, DatedEpisode, Finished, SeasonCount, UPCOMING_DAYS,
 };
 pub use sources::{outcome as source_outcome, wait as source_wait};
 pub use subtitles::pick as subtitle_pick;
-pub use watch::{lease, receipt_row_name, watch_row_name};
+pub use watch::lease;
 pub use wire::{capture, merge, Stamp};
 
 /// The former typed core boundary, kept in tests as a parity oracle for the compact boundary.
@@ -74,12 +71,6 @@ pub use wire::{capture, merge, Stamp};
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Request {
-    Name {
-        row: Value,
-    },
-    Newest {
-        row: Value,
-    },
     Merge {
         a: Value,
         b: Value,
@@ -90,7 +81,7 @@ enum Request {
         at: Stamp,
         id: String,
     },
-    #[cfg(feature = "tracker-delivery")]
+    #[cfg(all(feature = "apple", feature = "tracker-delivery"))]
     Commands {
         event: Value,
         current: Value,
@@ -102,10 +93,12 @@ enum Request {
         #[serde(default)]
         authoritative: bool,
     },
+    #[cfg(feature = "apple")]
     AiredEpisodes {
         seasons: Vec<SeasonCount>,
         last_aired: Option<Coord>,
     },
+    #[cfg(feature = "apple")]
     SeriesState {
         seasons: Vec<SeasonCount>,
         last_aired: Option<Coord>,
@@ -116,16 +109,12 @@ enum Request {
         last_aired: Option<Coord>,
         at: Coord,
     },
-    ContinueTarget {
-        seasons: Vec<SeasonCount>,
-        last_aired: Option<Coord>,
-        last_played: Option<LastPlayed>,
-    },
     /// The request's own fields are the input's (`tagged` reads it from the whole request, `op` ignored).
     ContinueEntry(ContinueInput),
-    /// The whole Continue Watching row: every started series' `continue_entry` input and every in-progress film.
-    #[cfg(feature = "library-columns")]
-    ContinueRow(Value),
+    /// `continue_entry` of each series, answered in order.
+    ContinueEntries {
+        series: Vec<ContinueInput>,
+    },
     /// The followed series, their new episodes and Coming up, from the library's facts and den-atlas's dates.
     NewEpisodes(Value),
     Issue {
@@ -172,14 +161,6 @@ enum Request {
     },
     Lease {
         input: Value,
-    },
-    /// Library v4 §11: held documents and kept ops on the new log.
-    WriteBackV4 {
-        documents: Vec<Value>,
-        #[serde(default)]
-        kept: Vec<Value>,
-        log: Vec<Value>,
-        now: i64,
     },
     /// Library v4 §4: a row's opened plaintext (base64) → document, JSON row, unreadable or newer.
     DocDecode {
@@ -280,19 +261,17 @@ enum Request {
         #[serde(default)]
         language: Option<String>,
     },
-    /// Headings v1: validate a semantic heading or safely normalize a legacy string.
-    HeadingV1 {
-        heading: Value,
-    },
     /// Profiles v1 §8: whether one row (`{name[, values]}`) may be written to a profile-aware household.
     ProfileHouseholdWrite {
         row: Value,
     },
     /// Profiles v1 §8: the same rule over stored household rows, answering which to remove and rewrite.
+    #[cfg(feature = "apple")]
     ProfileHouseholdAudit {
         rows: Value,
     },
     /// Profiles v1: translate the legacy Owner maturity ceiling into the normalized policy.
+    #[cfg(feature = "apple")]
     ProfilePolicyNormalizeLegacy {
         legacy: Option<String>,
     },
@@ -327,18 +306,6 @@ enum Request {
     TitleState {
         title: Value,
         now: i64,
-    },
-    /// Whole-library lists (Home's inputs, Continue Watching, Seen history, the watchlist, the newest stamp, the
-    /// assistant projection's lists) from the documents, read once.
-    #[cfg(feature = "library-columns")]
-    LibraryColumns {
-        documents: Vec<Value>,
-        queries: Vec<String>,
-        now: i64,
-        #[serde(default)]
-        layouts: Option<Value>,
-        #[serde(default)]
-        airing: Option<Value>,
     },
     /// Library v4 §8: one write on the documents it touches → the documents to write.
     ApplyWrite {
@@ -448,17 +415,7 @@ enum Request {
         #[serde(default)]
         wanted: Vec<String>,
     },
-    WatchName {
-        media: String,
-        id: u64,
-        season: u64,
-        episode: u64,
-    },
-    ReceiptName {
-        provider: String,
-        account: String,
-        target: String,
-    },
+    #[cfg(feature = "apple")]
     Retry {
         attempts: u32,
         now: u64,
@@ -471,10 +428,12 @@ enum Request {
     /// den-edge#1480: the subtitle a playback turns on by itself, from the viewer's setting, the audio and the tracks.
     SubtitlePick(serde_json::Map<String, Value>),
     /// Recovery code §2: 22 random bytes (hex) from the platform's CSPRNG → `{code, data}`.
+    #[cfg(feature = "recovery-code")]
     RecoveryCode {
         random: String,
     },
     /// Recovery code §2: typed text → `{data}`, or `mistyped` / `checksum`, before any derivation or request.
+    #[cfg(feature = "recovery-code")]
     RecoveryRead {
         text: String,
     },
@@ -741,10 +700,6 @@ pub fn evaluate(input: &str) -> String {
         if let Some(answer) = projection_op(input) {
             return answer;
         }
-        // Receipt secrets must reach their wiping parser without first being copied into the generic Value tree.
-        if let Some(request) = playback_receipt_v2_input(input)? {
-            return run_playback_receipts_v2(request.as_str(input));
-        }
         match web_core::run(input) {
             Err(error) if error == "assistant_module" => match tagged::<AssistantRequest>(input) {
                 Ok(request) => run_assistant(request),
@@ -764,9 +719,6 @@ fn evaluate_legacy(input: &str) -> String {
         if let Some(answer) = projection_op(input) {
             return answer;
         }
-        if let Some(request) = playback_receipt_v2_input(input)? {
-            return run_playback_receipts_v2(request.as_str(input));
-        }
         match tagged::<Request>(input) {
             Ok(request) => run(request),
             Err(_) => match tagged::<AssistantRequest>(input) {
@@ -783,14 +735,14 @@ pub fn evaluate_core(input: &str) -> String {
     if let Some(answer) = library_op(input) {
         return answer;
     }
-    envelope(bounded(input).and_then(|()| run_core(input)))
+    envelope(bounded(input).and_then(|()| web_core::run(input)))
 }
 
 /// Cold-open policy: import and merge stored facts, validate controls, render Home, and serve its immediate read
 /// subscriptions. The `browser-startup` feature removes later browsing, actions, outbound work, maintenance, and
 /// administrative operations from this build.
 pub fn evaluate_startup(input: &str) -> String {
-    envelope(bounded(input).and_then(|()| run_core(input)))
+    envelope(bounded(input).and_then(|()| web_core::run(input)))
 }
 
 /// Deferred actions, outbound delivery, maintenance, and administrative policy. The `browser-deferred` feature removes
@@ -799,17 +751,7 @@ pub fn evaluate_deferred(input: &str) -> String {
     if let Some(answer) = library_op(input) {
         return answer;
     }
-    envelope(bounded(input).and_then(|()| run_core(input)))
-}
-
-/// Keep receipt secrets out of core-only Value trees. Browser callers load the assistant module; reduced Tizen
-/// preserves the same explicit unsupported handoff without materializing authority, seed, or secret fields.
-fn run_core(input: &str) -> Result<Value, String> {
-    if playback_receipt_v2_scan(input)?.is_some() {
-        Err("assistant_module".into())
-    } else {
-        web_core::run(input)
-    }
+    envelope(bounded(input).and_then(|()| web_core::run(input)))
 }
 
 /// The assistant and playback-receipt crypto ops alone: the web's lazy assistant module. They intentionally share
@@ -819,285 +761,10 @@ pub fn evaluate_assistant(input: &str) -> String {
         if let Some(answer) = projection_op(input) {
             return answer;
         }
-        if let Some(request) = playback_receipt_v2_input(input)? {
-            run_playback_receipts_v2(request.as_str(input))
-        } else {
-            tagged::<AssistantRequest>(input)
-                .map_err(|_| "invalid_request".to_string())
-                .and_then(run_assistant)
-        }
+        tagged::<AssistantRequest>(input)
+            .map_err(|_| "invalid_request".to_string())
+            .and_then(run_assistant)
     }))
-}
-
-struct ReceiptV2Scan<'a> {
-    escaped: [Option<&'a serde_json::value::RawValue>; 3],
-}
-
-struct ReceiptV2Fields<'a> {
-    candidate_op: Option<&'a serde_json::value::RawValue>,
-    escaped: [Option<&'a serde_json::value::RawValue>; 3],
-    invalid: bool,
-    operation_invalid: bool,
-}
-
-impl<'de> Deserialize<'de> for ReceiptV2Fields<'de> {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        struct FieldsVisitor;
-
-        impl<'de> serde::de::Visitor<'de> for FieldsVisitor {
-            type Value = ReceiptV2Fields<'de>;
-
-            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                formatter.write_str("a receipt request object")
-            }
-
-            fn visit_map<A: serde::de::MapAccess<'de>>(
-                self,
-                mut input: A,
-            ) -> Result<Self::Value, A::Error> {
-                // Receipt v2 has a finite top-level schema. A bitset rejects duplicate receipt fields without
-                // linking an ordered set and cloned names into every core-only/Tizen build. Unknown fields remain
-                // for the assistant parser to reject, preserving core's `assistant_module` handoff for them.
-                let mut seen = 0_u32;
-                let mut candidate_op = None;
-                let mut escaped = [None; 3];
-                let mut invalid = false;
-                let mut operation_invalid = false;
-                while let Some(name) = input.next_key::<String>()? {
-                    let raw = input.next_value::<&'de serde_json::value::RawValue>()?;
-                    let (bit, sensitive) = match name.as_str() {
-                        "op" => (0, None),
-                        "authority" => (1, Some(0)),
-                        "random" => (2, Some(1)),
-                        "secret" => (3, Some(2)),
-                        "role" => (4, None),
-                        "operation" => (5, None),
-                        "response" => (6, None),
-                        "household" => (7, None),
-                        "route" => (8, None),
-                        "binding" => (9, None),
-                        "sealed" => (10, None),
-                        "generation" => (11, None),
-                        "kid" => (12, None),
-                        "id" => (13, None),
-                        "applied" => (14, None),
-                        "device" => (15, None),
-                        "now" => (16, None),
-                        _ => continue,
-                    };
-                    let mask = 1_u32 << bit;
-                    if seen & mask != 0 {
-                        invalid = true;
-                    }
-                    seen |= mask;
-                    if bit == 0
-                        && (raw.get().contains("playback_receipt_v2_") || raw.get().contains("\\u"))
-                    {
-                        candidate_op = Some(raw);
-                    }
-                    if bit == 5 {
-                        operation_invalid = !playback_receipt_v2_operation_is_duplicate_safe(raw);
-                    }
-                    if let Some(index) = sensitive {
-                        if raw.get().starts_with('"') && raw.get().as_bytes().contains(&b'\\') {
-                            escaped[index] = Some(raw);
-                        }
-                    }
-                }
-                Ok(ReceiptV2Fields {
-                    candidate_op,
-                    escaped,
-                    invalid,
-                    operation_invalid,
-                })
-            }
-        }
-
-        deserializer.deserialize_map(FieldsVisitor)
-    }
-}
-
-/// Proof operations have a finite, flat schema. Reject duplicate known members in their borrowed raw bytes before
-/// the allocating request parse can collapse them; unknown members and wrong value types remain the exact operation
-/// validator's responsibility. This stays smaller than retaining the generic recursive exact-JSON visitor in browser
-/// assistant and core/Tizen graphs.
-fn playback_receipt_v2_operation_is_duplicate_safe(input: &serde_json::value::RawValue) -> bool {
-    struct OperationFields;
-
-    impl<'de> Deserialize<'de> for OperationFields {
-        fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-            struct FieldsVisitor;
-
-            impl<'de> serde::de::Visitor<'de> for FieldsVisitor {
-                type Value = OperationFields;
-
-                fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                    formatter.write_str("a receipt proof operation object")
-                }
-
-                fn visit_map<A: serde::de::MapAccess<'de>>(
-                    self,
-                    mut input: A,
-                ) -> Result<Self::Value, A::Error> {
-                    let mut seen = 0_u16;
-                    while let Some(name) = input.next_key::<String>()? {
-                        input.next_value::<serde::de::IgnoredAny>()?;
-                        let bit = match name.as_str() {
-                            "binding" => 0,
-                            "generation" => 1,
-                            "household" => 2,
-                            "issuedAt" => 3,
-                            "nonce" => 4,
-                            "op" => 5,
-                            "route" => 6,
-                            "v" => 7,
-                            "activity" => 8,
-                            "kid" => 9,
-                            "public" => 10,
-                            "previousActivity" => 11,
-                            "request" => 12,
-                            "upTo" => 13,
-                            _ => continue,
-                        };
-                        let mask = 1_u16 << bit;
-                        if seen & mask != 0 {
-                            return Err(serde::de::Error::custom("duplicate operation field"));
-                        }
-                        seen |= mask;
-                    }
-                    Ok(OperationFields)
-                }
-            }
-
-            deserializer.deserialize_map(FieldsVisitor)
-        }
-    }
-
-    serde_json::from_str::<OperationFields>(input.get()).is_ok()
-}
-
-enum ReceiptV2Input {
-    Borrowed,
-    Wiping(zeroize::Zeroizing<String>),
-}
-
-impl ReceiptV2Input {
-    fn as_str<'a>(&'a self, original: &'a str) -> &'a str {
-        match self {
-            Self::Borrowed => original,
-            Self::Wiping(normalized) => normalized,
-        }
-    }
-}
-
-/// Find a top-level v2 op without asking serde_json to decode ignored string fields into its ordinary scratch Vec.
-/// The full duplicate-rejecting parse remains authoritative; this scan only chooses the privacy-safe parser.
-fn playback_receipt_v2_scan(input: &str) -> Result<Option<ReceiptV2Scan<'_>>, String> {
-    const INVALID: &str = "invalid_request";
-    if !input.contains("playback_receipt_v2_") && !input.contains("\\u") {
-        return Ok(None);
-    }
-    let fields = serde_json::from_str::<ReceiptV2Fields<'_>>(input).map_err(|_| INVALID)?;
-    let Some(op) = fields.candidate_op else {
-        return Ok(None);
-    };
-    let op = serde_json::from_str::<String>(op.get()).map_err(|_| INVALID)?;
-    if !op.starts_with("playback_receipt_v2_") {
-        return Ok(None);
-    }
-    if fields.invalid || op == "playback_receipt_v2_proof" && fields.operation_invalid {
-        return Err(INVALID.into());
-    }
-    Ok(Some(ReceiptV2Scan {
-        escaped: fields.escaped,
-    }))
-}
-
-fn playback_receipt_v2_input(input: &str) -> Result<Option<ReceiptV2Input>, String> {
-    let Some(scan) = playback_receipt_v2_scan(input)? else {
-        return Ok(None);
-    };
-    let request = if scan.escaped.iter().all(Option::is_none) {
-        ReceiptV2Input::Borrowed
-    } else {
-        let mut normalized = zeroize::Zeroizing::new(String::with_capacity(input.len()));
-        let mut copied = 0;
-        let mut escaped = scan.escaped;
-        for _ in 0..escaped.len() {
-            let Some((index, raw)) = escaped
-                .iter()
-                .enumerate()
-                .filter_map(|(index, raw)| raw.map(|raw| (index, raw)))
-                .min_by_key(|(_, raw)| raw.get().as_ptr())
-            else {
-                break;
-            };
-            let start = raw.get().as_ptr() as usize - input.as_ptr() as usize;
-            let end = start + raw.get().len();
-            normalized.push_str(&input[copied..start]);
-            normalize_receipt_secret(raw.get().as_bytes(), &mut normalized)?;
-            copied = end;
-            escaped[index] = None;
-        }
-        normalized.push_str(&input[copied..]);
-        ReceiptV2Input::Wiping(normalized)
-    };
-    Ok(Some(request))
-}
-
-fn normalize_receipt_secret(input: &[u8], output: &mut String) -> Result<(), String> {
-    const INVALID: &str = "invalid_request";
-    output.push('"');
-    let mut at = 1;
-    while at + 1 < input.len() {
-        let byte = input[at];
-        let decoded = if byte != b'\\' {
-            byte
-        } else {
-            at += 1;
-            match input.get(at) {
-                Some(b'u') if at + 4 < input.len() => {
-                    let hex = std::str::from_utf8(&input[at + 1..at + 5]).map_err(|_| INVALID)?;
-                    at += 4;
-                    let code = u16::from_str_radix(hex, 16).map_err(|_| INVALID)?;
-                    if (0xd800..=0xdbff).contains(&code) {
-                        if input.get(at + 1..at + 3) != Some(b"\\u") || at + 6 >= input.len() {
-                            return Err(INVALID.into());
-                        }
-                        let low = std::str::from_utf8(&input[at + 3..at + 7])
-                            .ok()
-                            .and_then(|hex| u16::from_str_radix(hex, 16).ok())
-                            .filter(|low| (0xdc00..=0xdfff).contains(low))
-                            .ok_or(INVALID)?;
-                        let _ = low;
-                        at += 6;
-                        b'!'
-                    } else if (0xdc00..=0xdfff).contains(&code) {
-                        return Err(INVALID.into());
-                    } else {
-                        u8::try_from(code).unwrap_or(b'!')
-                    }
-                }
-                Some(b'"') => b'"',
-                Some(b'\\') => b'\\',
-                Some(b'/') => b'/',
-                Some(b'b') => 8,
-                Some(b'f') => 12,
-                Some(b'n') => b'\n',
-                Some(b'r') => b'\r',
-                Some(b't') => b'\t',
-                _ => return Err(INVALID.into()),
-            }
-        };
-        output.push(char::from(
-            matches!(decoded, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-')
-                .then_some(decoded)
-                .unwrap_or(b'!'),
-        ));
-        at += 1;
-    }
-    output.push('"');
-    Ok(())
 }
 
 /// Recovery code §3's memory-hard KDF alone: the web loads this module only while making or redeeming a code.
@@ -1337,135 +1004,9 @@ fn run_assistant(request: AssistantRequest) -> Result<Value, String> {
     }
 }
 
-/// The compact receipt dispatcher keeps one duplicate-rejecting parse and one set of generic field readers instead
-/// of generating five serde enum visitors. That matters in the lazy WASM module and also makes unknown fields fail.
-fn run_playback_receipts_v2(input: &str) -> Result<Value, String> {
-    const INVALID: &str = "invalid_request";
-    if !den_assistant::playback_receipt_v2_exact_integer_spellings(input.as_bytes()) {
-        return Err(INVALID.into());
-    }
-    #[cfg(test)]
-    web_core::record_request_fields_parse();
-    let mut fields = serde_json::from_str::<serde_json::Map<String, Value>>(input)
-        .map_err(|_| INVALID.to_string())?;
-    // Protect every encoded secret immediately after the one allocating parse. This precedes even `op` and `role`
-    // validation, so every later early return drops a wiping owner rather than serde_json's ordinary String.
-    let mut sensitive = SensitiveReceiptFields::protect(&mut fields);
-    let op: String = web_core::take(&mut fields, "op")?;
-    let answer = match op.as_str() {
-        "playback_receipt_v2_authority" => {
-            let random = sensitive.optional(&mut fields, "random")?;
-            let role: String = web_core::take(&mut fields, "role")?;
-            assistant::playback_receipt_v2_authority(&role, random.as_deref().map(String::as_str))
-        }
-        "playback_receipt_v2_proof" => {
-            let authority = sensitive.required(&mut fields, "authority")?;
-            assistant::playback_receipt_v2_proof(
-                &authority,
-                &web_core::value(&mut fields, "operation")?,
-            )
-        }
-        "playback_receipt_v2_keygen" => {
-            let random = sensitive.required(&mut fields, "random")?;
-            assistant::playback_receipt_v2_keygen(&random)
-        }
-        "playback_receipt_v2_drain" => assistant::playback_receipt_v2_drain(
-            &web_core::text(&mut fields, "response")?,
-            &web_core::text(&mut fields, "household")?,
-            &web_core::text(&mut fields, "route")?,
-            &web_core::text(&mut fields, "binding")?,
-        ),
-        "playback_receipt_v2_open" => {
-            let secret = sensitive.required(&mut fields, "secret")?;
-            assistant::playback_receipt_v2_open(
-                &web_core::text(&mut fields, "sealed")?,
-                &secret,
-                &web_core::text(&mut fields, "household")?,
-                &web_core::text(&mut fields, "route")?,
-                &web_core::text(&mut fields, "binding")?,
-                web_core::take(&mut fields, "generation")?,
-                &web_core::text(&mut fields, "kid")?,
-                &web_core::text(&mut fields, "id")?,
-                &web_core::default_vector(&mut fields, "applied")?,
-                &web_core::text(&mut fields, "device")?,
-                web_core::take(&mut fields, "now")?,
-            )
-        }
-        _ => return Err(INVALID.into()),
-    };
-    if fields.is_empty() {
-        answer
-    } else {
-        Err(INVALID.into())
-    }
-}
-
-/// Allocations moved out of serde_json's tree before any request field can fail. Their empty String placeholders
-/// preserve unknown-field rejection, while these owners wipe the original allocations on every return path.
-#[derive(Default)]
-struct SensitiveReceiptFields {
-    authority: Option<zeroize::Zeroizing<String>>,
-    random: Option<zeroize::Zeroizing<String>>,
-    secret: Option<zeroize::Zeroizing<String>>,
-}
-
-impl SensitiveReceiptFields {
-    fn protect(fields: &mut serde_json::Map<String, Value>) -> Self {
-        let take = |fields: &mut serde_json::Map<String, Value>, name| match fields.get_mut(name) {
-            Some(Value::String(text)) => Some(zeroize::Zeroizing::new(std::mem::take(text))),
-            _ => None,
-        };
-        Self {
-            authority: take(fields, "authority"),
-            random: take(fields, "random"),
-            secret: take(fields, "secret"),
-        }
-    }
-
-    fn slot(&mut self, name: &str) -> &mut Option<zeroize::Zeroizing<String>> {
-        match name {
-            "authority" => &mut self.authority,
-            "random" => &mut self.random,
-            "secret" => &mut self.secret,
-            _ => unreachable!("only receipt secrets use the sensitive reader"),
-        }
-    }
-
-    fn required(
-        &mut self,
-        fields: &mut serde_json::Map<String, Value>,
-        name: &str,
-    ) -> Result<zeroize::Zeroizing<String>, String> {
-        match self.slot(name).take() {
-            Some(text) => {
-                web_core::text(fields, name)?;
-                Ok(text)
-            }
-            None => web_core::text(fields, name).map(zeroize::Zeroizing::new),
-        }
-    }
-
-    fn optional(
-        &mut self,
-        fields: &mut serde_json::Map<String, Value>,
-        name: &str,
-    ) -> Result<Option<zeroize::Zeroizing<String>>, String> {
-        match self.slot(name).take() {
-            Some(text) => {
-                web_core::text(fields, name)?;
-                Ok(Some(text))
-            }
-            None => web_core::optional::<String>(fields, name)
-                .map(|text| text.map(zeroize::Zeroizing::new)),
-        }
-    }
-}
-
 #[cfg(test)]
 fn run(request: Request) -> Result<Value, String> {
     match request {
-        Request::Name { row } => Ok(json!(wire::name(&row)?)),
-        Request::Newest { row } => Ok(json!(wire::newest(&row)?)),
         Request::Merge { a, b } => merge(&a, &b),
         Request::Capture {
             before,
@@ -1473,17 +1014,19 @@ fn run(request: Request) -> Result<Value, String> {
             at,
             id,
         } => capture(&before, &after, &at, &id),
-        #[cfg(feature = "tracker-delivery")]
+        #[cfg(all(feature = "apple", feature = "tracker-delivery"))]
         Request::Commands { event, current } => commands(&event, &current),
         Request::EpisodeMark {
             row,
             mark,
             authoritative,
         } => episode_mark(&row, &mark, authoritative),
+        #[cfg(feature = "apple")]
         Request::AiredEpisodes {
             seasons,
             last_aired,
         } => Ok(aired_episodes(&seasons, last_aired)),
+        #[cfg(feature = "apple")]
         Request::SeriesState {
             seasons,
             last_aired,
@@ -1494,14 +1037,10 @@ fn run(request: Request) -> Result<Value, String> {
             last_aired,
             at,
         } => Ok(episode_after(at, &seasons, last_aired)),
-        Request::ContinueTarget {
-            seasons,
-            last_aired,
-            last_played,
-        } => Ok(continue_target(&seasons, last_aired, last_played)),
         Request::ContinueEntry(input) => Ok(continue_entry(&input)),
-        #[cfg(feature = "library-columns")]
-        Request::ContinueRow(input) => continue_row(input),
+        Request::ContinueEntries { series } => {
+            Ok(Value::Array(series.iter().map(continue_entry).collect()))
+        }
         Request::NewEpisodes(input) => new_episodes(&input),
         Request::Issue {
             last,
@@ -1549,12 +1088,6 @@ fn run(request: Request) -> Result<Value, String> {
             entry.as_ref().filter(|e| !e.is_null()),
         ),
         Request::Lease { input } => lease(&input),
-        Request::WriteBackV4 {
-            documents,
-            kept,
-            log,
-            now,
-        } => library_v4::write_back(&documents, &kept, &log, now),
         Request::DocDecode { plaintext, name } => Ok(library_v4::decode(
             &library_v4::codec::unbase64(&plaintext)?,
             name.as_deref(),
@@ -1608,9 +1141,10 @@ fn run(request: Request) -> Result<Value, String> {
             values,
             language,
         } => preferences::interface_language_v1(&operation, values.as_ref(), language.as_deref()),
-        Request::HeadingV1 { heading } => headings::normalize_v1(&heading),
         Request::ProfileHouseholdWrite { row } => profiles::household_write(&row),
+        #[cfg(feature = "apple")]
         Request::ProfileHouseholdAudit { rows } => profiles::household_audit(&rows),
+        #[cfg(feature = "apple")]
         Request::ProfilePolicyNormalizeLegacy { legacy } => {
             profiles::normalize_legacy(legacy.as_deref())
         }
@@ -1635,16 +1169,6 @@ fn run(request: Request) -> Result<Value, String> {
             &library_v4::readable(&title)?,
             now,
         )),
-        #[cfg(feature = "library-columns")]
-        Request::LibraryColumns {
-            documents,
-            queries,
-            now,
-            layouts,
-            airing,
-        } => {
-            library_v4::columns::answer(documents, &queries, now, layouts.as_ref(), airing.as_ref())
-        }
         Request::ApplyWrite {
             write,
             target,
@@ -1733,21 +1257,13 @@ fn run(request: Request) -> Result<Value, String> {
             kept,
             wanted,
         } => Ok(audio::answer(&tracks, kept.as_deref(), &wanted)),
-        Request::WatchName {
-            media,
-            id,
-            season,
-            episode,
-        } => Ok(json!(watch_row_name(&media, id, season, episode)?)),
-        Request::ReceiptName {
-            provider,
-            account,
-            target,
-        } => Ok(json!(receipt_row_name(&provider, &account, &target)?)),
+        #[cfg(feature = "recovery-code")]
         Request::RecoveryCode { random } => recovery::code(&random),
+        #[cfg(feature = "recovery-code")]
         Request::RecoveryRead { text } => recovery::read(&text),
         #[cfg(feature = "recovery-kdf")]
         Request::RecoveryDerive { data } => recovery::derive(&data),
+        #[cfg(feature = "apple")]
         Request::Retry {
             attempts,
             now,
@@ -1772,13 +1288,8 @@ fn run(request: Request) -> Result<Value, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        evaluate, evaluate_assistant, evaluate_core, evaluate_deferred, evaluate_legacy,
-        evaluate_startup, playback_receipt_v2_input, web_core, ReceiptV2Input,
-        SensitiveReceiptFields,
-    };
+    use super::{evaluate, evaluate_core, evaluate_legacy};
     use serde_json::{json, Value};
-    use zeroize::Zeroize;
 
     #[test]
     fn a_request_is_an_object_naming_its_op_anywhere() {
@@ -1880,127 +1391,6 @@ mod tests {
     }
 
     #[test]
-    fn receipt_v2_parser_strings_move_into_wiping_owners() {
-        let mut fields = serde_json::from_str::<web_core::RequestFields>(
-            r#"{"authority":"encoded-authority","random":"encoded-seed","secret":"encoded-secret"}"#,
-        )
-        .unwrap()
-        .0;
-        let mut sensitive = SensitiveReceiptFields::protect(&mut fields);
-        assert!(fields.values().all(|value| value == ""));
-        let mut authority = sensitive.required(&mut fields, "authority").unwrap();
-        let mut random = sensitive.optional(&mut fields, "random").unwrap().unwrap();
-        let mut secret = sensitive.required(&mut fields, "secret").unwrap();
-        assert!(fields.is_empty());
-
-        authority.zeroize();
-        random.zeroize();
-        secret.zeroize();
-        assert!(authority.is_empty());
-        assert!(random.is_empty());
-        assert!(secret.is_empty());
-    }
-
-    #[test]
-    fn receipt_v2_entry_points_never_preparse_sensitive_values() {
-        let invalid = json!({"version": 1, "error": "invalid_request"}).to_string();
-        for request in [
-            r#"{"op":"playback_receipt_v2_authority","random":"encoded-seed"}"#,
-            r#"{"op":"playback_receipt_v2_authority","random":"encoded-s\u0065ed"}"#,
-            r#"{"op":"playback_receipt_v2_proof","authority":"encoded-authority"}"#,
-            r#"{"op":"playback_receipt_v2_proof","authority":"encoded-auth\u006frity"}"#,
-            r#"{"op":"playback_receipt_v2_open","secret":"encoded-secret"}"#,
-            r#"{"op":"playback_receipt_v2_open","secret":"encoded-s\u0065cret"}"#,
-        ] {
-            web_core::reset_request_fields_parses();
-            assert_eq!(evaluate(request), invalid, "{request}");
-            assert_eq!(web_core::request_fields_parses(), 1, "native: {request}");
-
-            web_core::reset_request_fields_parses();
-            assert_eq!(evaluate_assistant(request), invalid, "{request}");
-            assert_eq!(web_core::request_fields_parses(), 1, "assistant: {request}");
-
-            for (name, call) in [
-                ("core", evaluate_core as fn(&str) -> String),
-                ("startup", evaluate_startup),
-                ("deferred", evaluate_deferred),
-            ] {
-                web_core::reset_request_fields_parses();
-                assert_eq!(
-                    call(request),
-                    json!({"version": 1, "error": "assistant_module"}).to_string(),
-                    "{name}: {request}"
-                );
-                assert_eq!(web_core::request_fields_parses(), 0, "{name}: {request}");
-            }
-        }
-    }
-
-    #[test]
-    fn receipt_v2_escaped_secrets_start_with_a_wiping_request_owner() {
-        let request = r#"{"op":"playback_receipt_v2_open","secret":"encoded-s\u0065cret"}"#;
-        let Some(ReceiptV2Input::Wiping(mut protected)) =
-            playback_receipt_v2_input(request).unwrap()
-        else {
-            panic!("an escaped receipt secret must create a wiping request owner");
-        };
-        assert!(protected.contains(r#""secret":"encoded-secret""#));
-        protected.zeroize();
-        assert!(protected.is_empty());
-    }
-
-    #[test]
-    fn receipt_v2_valid_escaped_secrets_and_op_keep_native_lazy_parity() {
-        let random = "42".repeat(32);
-        let plain = format!(r#"{{"op":"playback_receipt_v2_keygen","random":"{random}"}}"#);
-        let escaped_secret = format!(
-            r#"{{"op":"playback_receipt_v2_keygen","random":"\u0034{}"}}"#,
-            &random[1..]
-        );
-        let escaped_op = format!(
-            r#"{{"op":"playback_receipt_v2_\u006beygen","random":"\u0034{}"}}"#,
-            &random[1..]
-        );
-        for request in [escaped_secret, escaped_op] {
-            assert_eq!(evaluate(&request), evaluate(&plain), "native: {request}");
-            assert_eq!(
-                evaluate_assistant(&request),
-                evaluate_assistant(&plain),
-                "assistant: {request}"
-            );
-            assert_eq!(
-                evaluate_core(&request),
-                json!({"version": 1, "error": "assistant_module"}).to_string(),
-                "core: {request}"
-            );
-        }
-    }
-
-    #[test]
-    fn receipt_v2_duplicate_op_keeps_invalid_module_semantics() {
-        let request = r#"{"op":"playback_receipt_v2_keygen","op":"name","random":"\u0034"}"#;
-        let invalid = json!({"version": 1, "error": "invalid_request"}).to_string();
-        assert_eq!(evaluate(request), invalid);
-        assert_eq!(evaluate_assistant(request), invalid);
-        assert_eq!(evaluate_core(request), invalid);
-    }
-
-    #[test]
-    fn malformed_receipt_dispatch_keeps_existing_errors() {
-        let invalid = json!({"version": 1, "error": "invalid_request"}).to_string();
-        for request in [
-            r#"{"random":"encoded-seed"}"#,
-            r#"{"op":17,"random":"encoded-seed"}"#,
-            r#"{"op":"playback_receipt_v2_authority","random":"encoded-seed"}"#,
-            r#"{"op":"playback_receipt_v2_authority","random":"encoded-seed","role":null}"#,
-            r#"{"op":"playback_receipt_v2_authority","random":"encoded-seed","role":{}}"#,
-        ] {
-            assert_eq!(evaluate(request), invalid, "native: {request}");
-            assert_eq!(evaluate_assistant(request), invalid, "assistant: {request}");
-        }
-    }
-
-    #[test]
     fn whole_library_operations_are_not_limited_to_one_megabyte() {
         // serde ignores the framing field, just as the boundary ignores future request fields. This
         // pins the transport limit without making the policy test construct thousands of real rows.
@@ -2049,5 +1439,21 @@ mod tests {
             evaluate_core(r#"{"op":"profile_policy_allows","policy":{"unrestricted":true}}"#),
             invalid
         );
+    }
+
+    #[cfg(not(feature = "apple"))]
+    #[test]
+    fn apple_ops_compile_out() {
+        let invalid = json!({"version": 1, "error": "invalid_request"}).to_string();
+        for request in [
+            r#"{"op":"aired_episodes","seasons":[],"last_aired":null}"#,
+            r#"{"op":"series_state","seasons":[],"last_aired":null,"watched":[]}"#,
+            r#"{"op":"commands","event":{},"current":{}}"#,
+            r#"{"op":"retry","attempts":0,"now":0}"#,
+            r#"{"op":"profile_household_audit","rows":[]}"#,
+            r#"{"op":"profile_policy_normalize_legacy","legacy":null}"#,
+        ] {
+            assert_eq!(evaluate_core(request), invalid, "{request}");
+        }
     }
 }

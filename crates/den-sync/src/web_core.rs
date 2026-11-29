@@ -8,11 +8,6 @@ use serde::de::{DeserializeOwned, MapAccess, Visitor};
 use serde_json::Map;
 use std::fmt;
 
-#[cfg(test)]
-thread_local! {
-    static REQUEST_FIELDS_PARSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
 const INVALID: &str = "invalid_request";
 
 pub(super) fn take<T: DeserializeOwned>(
@@ -68,21 +63,6 @@ pub(super) fn default<T: DeserializeOwned + Default>(
 
 pub(super) struct RequestFields(pub(super) Map<String, Value>);
 
-#[cfg(test)]
-pub(super) fn request_fields_parses() -> usize {
-    REQUEST_FIELDS_PARSES.get()
-}
-
-#[cfg(test)]
-pub(super) fn reset_request_fields_parses() {
-    REQUEST_FIELDS_PARSES.set(0);
-}
-
-#[cfg(test)]
-pub(super) fn record_request_fields_parse() {
-    REQUEST_FIELDS_PARSES.set(REQUEST_FIELDS_PARSES.get() + 1);
-}
-
 impl<'de> Deserialize<'de> for RequestFields {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct FieldsVisitor;
@@ -95,8 +75,6 @@ impl<'de> Deserialize<'de> for RequestFields {
             }
 
             fn visit_map<A: MapAccess<'de>>(self, mut input: A) -> Result<Self::Value, A::Error> {
-                #[cfg(test)]
-                record_request_fields_parse();
                 let mut fields = Map::new();
                 while let Some((name, value)) = input.next_entry::<String, Value>()? {
                     if fields.insert(name, value).is_some() {
@@ -117,10 +95,6 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
         .0;
     let op: String = take(&mut fields, "op")?;
     match op.as_str() {
-        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
-        "name" => Ok(json!(wire::name(&value(&mut fields, "row")?)?)),
-        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
-        "newest" => Ok(json!(wire::newest(&value(&mut fields, "row")?)?)),
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
         "merge" => merge(&value(&mut fields, "a")?, &value(&mut fields, "b")?),
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
@@ -130,6 +104,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             &take(&mut fields, "at")?,
             &text(&mut fields, "id")?,
         ),
+        #[cfg(feature = "apple")]
         #[cfg(feature = "tracker-delivery")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "commands" => commands(
@@ -142,11 +117,13 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             &value(&mut fields, "mark")?,
             default(&mut fields, "authoritative")?,
         ),
+        #[cfg(feature = "apple")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "aired_episodes" => Ok(aired_episodes(
             &vector(&mut fields, "seasons")?,
             optional(&mut fields, "last_aired")?,
         )),
+        #[cfg(feature = "apple")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "series_state" => Ok(series_state(
             &vector(&mut fields, "seasons")?,
@@ -159,23 +136,20 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             &vector(&mut fields, "seasons")?,
             optional(&mut fields, "last_aired")?,
         )),
-        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
-        "continue_target" => Ok(continue_target(
-            &vector(&mut fields, "seasons")?,
-            optional(&mut fields, "last_aired")?,
-            optional(&mut fields, "last_played")?,
-        )),
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
         "continue_entry" => {
             let input: ContinueInput =
                 serde_json::from_value(Value::Object(fields)).map_err(|_| INVALID.to_string())?;
             Ok(continue_entry(&input))
         }
-        // A list's input, like `library_columns`: not in the compatibility core or Tizen 3's, which have no row to
-        // render it for (and whose size budgets have no room for it).
-        #[cfg(feature = "library-columns")]
+        // `continue_entry` of every series a Continue Watching projection asks about, in one call: answers in order.
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
-        "continue_row" => continue_row(Value::Object(fields)),
+        "continue_entries" => Ok(Value::Array(
+            vector::<ContinueInput>(&mut fields, "series")?
+                .iter()
+                .map(continue_entry)
+                .collect(),
+        )),
         "issue" => {
             let last: Stamp = take(&mut fields, "last")?;
             let last = optional::<Stamp>(&mut fields, "seen")?
@@ -248,13 +222,6 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
         }
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "lease" => lease(&value(&mut fields, "input")?),
-        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
-        "write_back_v4" => library_v4::write_back(
-            &vector(&mut fields, "documents")?,
-            &default_vector(&mut fields, "kept")?,
-            &vector(&mut fields, "log")?,
-            take(&mut fields, "now")?,
-        ),
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
         "doc_decode" => Ok(library_v4::decode(
             &library_v4::codec::unbase64(&text(&mut fields, "plaintext")?)?,
@@ -337,11 +304,11 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             preferences::interface_language_v1(&operation, values.as_ref(), language.as_deref())
         }
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
-        "heading_v1" => headings::normalize_v1(&value(&mut fields, "heading")?),
-        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "profile_household_write" => profiles::household_write(&value(&mut fields, "row")?),
+        #[cfg(feature = "apple")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "profile_household_audit" => profiles::household_audit(&value(&mut fields, "rows")?),
+        #[cfg(feature = "apple")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "profile_policy_normalize_legacy" => {
             profiles::normalize_legacy(optional::<String>(&mut fields, "legacy")?.as_deref())
@@ -374,19 +341,6 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             &library_v4::readable(&value(&mut fields, "title")?)?,
             take(&mut fields, "now")?,
         )),
-        #[cfg(feature = "library-columns")]
-        #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
-        "library_columns" => {
-            let layouts = optional::<Value>(&mut fields, "layouts")?;
-            let airing = optional::<Value>(&mut fields, "airing")?;
-            library_v4::columns::answer(
-                vector(&mut fields, "documents")?,
-                &vector(&mut fields, "queries")?,
-                take(&mut fields, "now")?,
-                layouts.as_ref(),
-                airing.as_ref(),
-            )
-        }
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "apply_write" => {
             let title = optional::<Value>(&mut fields, "title")?;
@@ -488,26 +442,16 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
                 &default_vector(&mut fields, "wanted")?,
             ))
         }
-        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
-        "watch_name" => Ok(json!(watch_row_name(
-            &text(&mut fields, "media")?,
-            take(&mut fields, "id")?,
-            take(&mut fields, "season")?,
-            take(&mut fields, "episode")?,
-        )?)),
-        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
-        "receipt_name" => Ok(json!(receipt_row_name(
-            &text(&mut fields, "provider")?,
-            &text(&mut fields, "account")?,
-            &text(&mut fields, "target")?,
-        )?)),
+        #[cfg(feature = "recovery-code")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "recovery_code" => recovery::code(&text(&mut fields, "random")?),
+        #[cfg(feature = "recovery-code")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "recovery_read" => recovery::read(&text(&mut fields, "text")?),
         #[cfg(feature = "recovery-kdf")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "recovery_derive" => recovery::derive(&text(&mut fields, "data")?),
+        #[cfg(feature = "apple")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "retry" => {
             let attempts: u32 = take(&mut fields, "attempts")?;
@@ -532,7 +476,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
         // Home's Coming up row and new episodes. Den Web asks it in the content Worker, which loads only startup.
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
         "new_episodes" => new_episodes(&Value::Object(fields)),
-        op if op.starts_with("assistant_") || op.starts_with("playback_receipt_") => {
+        op if op.starts_with("assistant_") || op == "playback_receipt_open" => {
             Err("assistant_module".into())
         }
         _ => Err(INVALID.into()),

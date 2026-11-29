@@ -1821,81 +1821,6 @@ fn delivery_cases() -> Vec<Case> {
     ]
 }
 
-fn write_back_cases() -> Vec<Case> {
-    let log_doc = title(
-        "movie",
-        550,
-        json!({"status": {"value": "watchlist", "at": st(1000)}}),
-    );
-    let held_doc = title(
-        "movie",
-        550,
-        json!({"reaction": {"value": "love", "at": st(2000)}}),
-    );
-    let merged = title(
-        "movie",
-        550,
-        json!({"status": {"value": "watchlist", "at": st(1000)}, "reaction": {"value": "love", "at": st(2000)}}),
-    );
-    let rec = json!({"kind": "rec", "schema": 2, "title": movie()});
-    let log_dlv = dlv(
-        "tv",
-        1399,
-        Some(1),
-        json!({"1": ["w", 0, 1000, st(1000), [2, 1, D]]}),
-    );
-    let held_dlv = dlv(
-        "tv",
-        1399,
-        Some(1),
-        json!({"1": ["u", 1, null, st(3000), [3, 1, D]]}),
-    );
-    let big = with(
-        held_doc.clone(),
-        json!({"status": {"value": "watched", "at": st(5000)}, "x": pad(300_000, 3)}),
-    );
-    vec![
-        case(
-            "a held document equal to the log's is not written",
-            "§11 Write-back",
-            json!({"op": "write_back_v4", "documents": [log_doc], "kept": [], "log": [log_doc], "now": 3000}),
-            Expect::Ok(json!({"writes": [], "dropped": [], "discarded": 0})),
-        ),
-        case(
-            "a held document is merged with the log's and written",
-            "§11 Write-back",
-            json!({"op": "write_back_v4", "documents": [held_doc, rec], "kept": [], "log": [log_doc], "now": 3000}),
-            Expect::Ok(
-                json!({"writes": [{"name": "title:movie:550", "document": merged}], "dropped": [], "discarded": 1}),
-            ),
-        ),
-        case(
-            "kept ops are re-applied on the new log",
-            "§11 Write-back",
-            json!({"op": "write_back_v4", "documents": [], "kept": [{"target": movie(), "write": {"kind": "title", "fields": {"reaction": "like"}, "at": st(2500)}}], "log": [log_doc], "now": 3000}),
-            Expect::Ok(
-                json!({"writes": [{"name": "title:movie:550", "document": with(log_doc.clone(), json!({"reaction": {"value": "like", "at": st(2500)}}))}], "dropped": [], "discarded": 0}),
-            ),
-        ),
-        case(
-            "settled entries merge by settle order",
-            "§11 Write-back",
-            json!({"op": "write_back_v4", "documents": [held_dlv], "kept": [], "log": [log_dlv], "now": 3000}),
-            Expect::Ok(
-                json!({"writes": [{"name": "dlv:simkl:4812736:tv:1399:1", "document": held_dlv}], "dropped": [], "discarded": 0}),
-            ),
-        ),
-        case(
-            "a merge over 256 KiB leaves the log's version",
-            "§11 Write-back",
-            json!({"op": "write_back_v4", "documents": [big], "kept": [], "log": [log_doc], "now": 3000}),
-            Expect::Ok(
-                json!({"writes": [], "dropped": [{"name": "title:movie:550", "reason": "too_large"}], "discarded": 0}),
-            ),
-        ),
-    ]
-}
-
 /// The cases of den-core#24, the review of the first implementation: each failed on it.
 fn review_cases() -> Vec<Case> {
     let order = |n: u64| json!([2, n, D]);
@@ -2005,28 +1930,6 @@ fn review_cases() -> Vec<Case> {
                 550,
                 json!({"status": {"value": "watched", "at": st(2000)}, "reaction": {"value": "like", "at": st(1500)}})
             )])),
-        ),
-        case(
-            "a kept title write older than the log's field writes nothing back",
-            "§11 Write-back",
-            json!({"op": "write_back_v4", "documents": [], "kept": [{"target": movie(), "write": {"kind": "title", "fields": {"status": "watchlist"}, "at": st(1000)}}], "log": [title("movie", 550, json!({"status": {"value": "watched", "at": st(2000)}}))], "now": 3000}),
-            Expect::Ok(json!({"writes": [], "dropped": [], "discarded": 0})),
-        ),
-        case(
-            "a kept write to a newer-format document is held, never written",
-            "§4 Newer rows",
-            json!({"op": "write_back_v4", "documents": [], "kept": [{"target": movie(), "write": {"kind": "title", "fields": {"reaction": "love"}, "at": st(2500)}}], "log": [with(title("movie", 550, json!({"status": {"value": "watched", "at": st(1000)}})), json!({"format": 5}))], "now": 3000}),
-            Expect::Ok(
-                json!({"writes": [], "dropped": [{"kept": 0, "name": "title:movie:550", "reason": "newer_format"}], "discarded": 0}),
-            ),
-        ),
-        case(
-            "one kept write that cannot apply is dropped and the rest written back",
-            "§11 Write-back",
-            json!({"op": "write_back_v4", "documents": [], "kept": [{"target": movie(), "write": {"kind": "nonsense", "at": st(2500)}}, {"target": movie(), "write": {"kind": "title", "fields": {"reaction": "like"}, "at": st(2500)}}], "log": [], "now": 3000}),
-            Expect::Ok(
-                json!({"writes": [{"name": "title:movie:550", "document": title("movie", 550, json!({"reaction": {"value": "like", "at": st(2500)}}))}], "dropped": [{"kept": 0, "name": "title:movie:550", "reason": "invalid_write"}], "discarded": 0}),
-            ),
         ),
         case(
             "playing a watched film starts one new viewing, in progress",
@@ -2219,7 +2122,6 @@ fn cases() -> Vec<Case> {
         state_cases(),
         write_cases(),
         delivery_cases(),
-        write_back_cases(),
         review_cases(),
     ]
     .into_iter()
@@ -2391,6 +2293,7 @@ fn retired_library_v3_ops_are_invalid_requests() {
         json!({"op": "settle", "outcome": {}, "built_from": {}, "order": []}),
         json!({"op": "switch_ready", "input": {}}),
         json!({"op": "write_back", "documents": [], "kept": [], "log": [], "now": 1}),
+        json!({"op": "write_back_v4", "documents": [], "kept": [], "log": [], "now": 1}),
         json!({"op": "v4_form", "rows": [], "base": 0, "performer": D, "now": 1}),
         json!({"op": "v4_dry_run", "rows": [], "form": {}, "now": 1}),
     ];
@@ -2740,7 +2643,6 @@ fn malformed_input_is_an_error_not_a_panic() {
         json!({"op": "delivery_write", "document": "J", "identity": "J", "commands": ["J"]}),
         json!({"op": "v4_form", "rows": [{"k": "a", "seq": 1, "row": "J"}], "base": 1, "performer": D, "now": 1}),
         json!({"op": "v4_dry_run", "rows": [{"row": "J"}], "form": "J", "now": 1}),
-        json!({"op": "write_back_v4", "documents": ["J"], "kept": ["J"], "log": ["J"], "now": 1}),
     ];
     /// `shape` with every `"J"` replaced by `value`.
     fn fill(shape: &Value, value: &Value) -> Value {

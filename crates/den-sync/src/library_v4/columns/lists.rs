@@ -1,25 +1,18 @@
-//! The lists a client renders: Home's inputs, Continue Watching, Seen history, the watchlist and the newest stamp.
+//! The lists a client renders: Home's inputs, Seen history and the newest stamp.
 //!
-//! Each is today's client fold moved here, step for step (den-edge `projectHomeLibraryView`, `continueCandidates`,
-//! `watchedHistory`, `watchlist`, `newestSummary`). A tie between titles is broken by the byte order of their
-//! `type:id` key (`key_cmp`): the order History already used, and the one Home's seeds now use too.
+//! Each is today's client fold moved here, step for step (den-edge `projectHomeLibraryView`, `watchedHistory`,
+//! `newestSummary`). A tie between titles is broken by the byte order of their `type:id` key (`key_cmp`): the order
+//! History already used, and the one Home's seeds now use too.
 
 use super::derive::{self, floor, row, title, Row, TitleFacts, DAY};
 use super::read::{At, Register, EMPTY, IN_PROGRESS, NONE, WATCHED, WATCHLIST};
 use super::{code, indices, key_cmp, sort, Answer, Body, Column, Columns, Index};
-use crate::series::{
-    continue_entry, ContinueInput, ContinueMark, Coord, DatedEpisode, Finished, SeasonCount,
-};
+use crate::series::{watched, Coord, SeasonCount};
 use serde_json::Value;
 use std::cmp::Ordering;
 
-const FINISHED: f64 = 0.95;
-
 /// `(season, episodes)` per season, and the last aired episode.
 type Layout = (Vec<(i64, i64)>, Option<(i64, i64)>);
-
-/// `(season, episode, date)` per dated episode, and whether the series has ended.
-type Dated = (Vec<(i64, i64, String)>, bool);
 
 /// Series layouts by TMDB id: `{"1399": {"seasons": [{"season", "episodes"}], "last_aired": {…} | null}}`.
 #[derive(Default)]
@@ -84,48 +77,6 @@ impl Layouts {
                 last.map(|(season, episode)| Coord { season, episode }),
             ),
         }
-    }
-}
-
-/// `continue_entry`'s airing: the viewer's day and each followed series' dated episodes, by TMDB id:
-/// `{"today": "YYYY-MM-DD", "series": {"1399": {"episodes": [{"season", "episode", "date"}], "ended": bool}}}`.
-pub struct Airing {
-    today: String,
-    at: Index<u64>,
-    series: Vec<Dated>,
-}
-
-impl Airing {
-    /// `read` of the airing's JSON text.
-    pub fn read_text(text: &str) -> Result<Self, String> {
-        Self::read(&parse(text)?)
-    }
-
-    pub fn read(v: &Value) -> Result<Self, String> {
-        let mut out = Airing {
-            today: v["today"].as_str().ok_or("invalid_airing")?.to_owned(),
-            at: Index::new(),
-            series: Vec::new(),
-        };
-        for (id, s) in by_id(&v["series"], "invalid_airing")? {
-            let episodes = s["episodes"]
-                .as_array()
-                .ok_or("invalid_airing")?
-                .iter()
-                .map(|e| {
-                    let date = e["date"].as_str()?.to_owned();
-                    Some((e["season"].as_i64()?, e["episode"].as_i64()?, date))
-                })
-                .collect::<Option<Vec<_>>>()
-                .ok_or("invalid_airing")?;
-            out.at.insert(id, out.series.len());
-            out.series.push((episodes, s["ended"] == true));
-        }
-        Ok(out)
-    }
-
-    fn get(&self, id: u64) -> Option<&Dated> {
-        self.at.get(&id).map(|&i| &self.series[i])
     }
 }
 
@@ -310,7 +261,7 @@ impl Columns {
             let reset = s.title(true, id).and_then(|f| f.reset);
             // `episode_mark` of an authoritative row with nothing held: an un-watch clears, a timeless watched bit
             // flags, anything else replaces; a series reset drops marks at or before it and every flag.
-            if e.value == 0.0 || (e.at == 0 && (e.value < FINISHED || reset.is_some())) {
+            if e.value == 0.0 || (e.at == 0 && (!watched(e.value) || reset.is_some())) {
                 continue;
             }
             if e.at != 0 && reset.is_some_and(|r| e.at <= r) {
@@ -357,7 +308,7 @@ impl Columns {
                 Some(current) if mark.at > current.at => series.latest = Some(mark),
                 _ => {}
             }
-            if mark.fraction >= FINISHED
+            if watched(mark.fraction)
                 && series.finished.is_none_or(|front| {
                     mark.at > front.at
                         || (mark.at == front.at
@@ -615,199 +566,6 @@ impl Columns {
         answer
     }
 
-    /// Continue Watching's entries before titles are named (den-edge `continueCandidates` over Home's Continue
-    /// library), newest first: series by `continue_entry` with their `layouts` and `airing`, then films in progress.
-    ///
-    /// `continue`: `media`, `id`, `action` (`resume`, `next`, `start`, `upcoming`; `""` for a film), `season`,
-    /// `episode`, `fraction`, `upcoming` (its date), `display` (0 by its latest mark, 1 by its record), and where it
-    /// was last playing: `seconds`, `playing`, `at`, `live_season`, `live_episode`, `live_fraction`, `by`.
-    pub fn continuing(&self, now: i64, layouts: &Layouts, airing: Option<&Airing>) -> Answer {
-        struct Entry {
-            tv: bool,
-            id: u64,
-            activity: i64,
-            action: String,
-            episode: Option<(i64, i64)>,
-            fraction: f64,
-            upcoming: String,
-            /// The latest mark that carries a position, or a film's position: seconds, playing, at, device.
-            live: Option<(Option<f64>, Option<bool>, i64, u32)>,
-            live_episode: Option<(u64, u64, f64)>,
-            display: f64,
-        }
-        let s = self.summaries(now);
-        let kept = |tv: bool, id: u64| s.title(tv, id).filter(|f| s.kept(f));
-        let mut series: Vec<usize> = s
-            .order
-            .iter()
-            .chain(
-                s.flag_order
-                    .iter()
-                    .filter(|&&i| s.series[i].latest.is_none()),
-            )
-            .copied()
-            .collect();
-        let activity = |i: usize| s.series[i].latest.map_or(i64::MIN, |m| m.at);
-        sort(&mut series, &|a, b| activity(b).cmp(&activity(a)));
-        let mut entries = Vec::new();
-        for i in series {
-            let summary = &s.series[i];
-            let id = summary.id;
-            let mark = summary.latest;
-            if mark.is_none() && kept(true, id).is_none() {
-                continue;
-            }
-            let (seasons, last_aired) = layouts.seasons(id);
-            let dated = airing.and_then(|a| Some((a, a.get(id)?)));
-            let input = ContinueInput {
-                mark: mark.map(|m| ContinueMark {
-                    season: m.season as i64,
-                    episode: m.episode as i64,
-                    fraction: m.fraction,
-                    at: m.at,
-                }),
-                finished: summary.finished.map(|f| Finished {
-                    season: f.season as i64,
-                    episode: f.episode as i64,
-                    at: Some(f.at),
-                }),
-                flag: summary.flag.map(|(season, episode)| Coord {
-                    season: season as i64,
-                    episode: episode as i64,
-                }),
-                seasons,
-                last_aired,
-                // Every series asked about has a mark or a flag, so Continue's library keeps its dismissal.
-                dismissed_at: s.title(true, id).and_then(|f| f.dismissed),
-                title_watched: kept(true, id).is_some_and(|f| f.status == WATCHED),
-                airing: dated.map_or(Vec::new(), |(_, (episodes, _))| {
-                    episodes
-                        .iter()
-                        .map(|(season, episode, date)| DatedEpisode {
-                            season: *season,
-                            episode: *episode,
-                            date: date.clone(),
-                        })
-                        .collect()
-                }),
-                today: dated.map(|(a, _)| a.today.clone()),
-                ended: dated.is_some_and(|(_, (_, ended))| *ended),
-            };
-            let answer = continue_entry(&input);
-            let action = answer["action"].as_str().unwrap_or("none");
-            let Some(episode) = coord(&answer["episode"]).filter(|_| action != "none") else {
-                continue;
-            };
-            let positioned = mark.filter(|m| m.seconds.is_some());
-            entries.push(Entry {
-                tv: true,
-                id,
-                activity: mark.map_or(i64::MIN, |m| m.at),
-                action: action.to_owned(),
-                episode: Some(episode),
-                fraction: answer["fraction"].as_f64().unwrap_or(0.0),
-                upcoming: match action {
-                    "upcoming" => answer["date"].as_str().unwrap_or_default().to_owned(),
-                    _ => String::new(),
-                },
-                live: positioned.map(|m| (m.seconds, m.playing, m.at, m.by)),
-                live_episode: positioned.map(|m| (m.season, m.episode, m.fraction)),
-                display: if mark.is_some() { 0.0 } else { 1.0 },
-            });
-        }
-        let mut films: Vec<usize> = (0..s.titles.len())
-            .filter(|&i| !s.titles[i].doc.tv && s.kept(&s.titles[i]))
-            .collect();
-        sort(&mut films, &|a, b| {
-            s.titles[b].progress_at.cmp(&s.titles[a].progress_at)
-        });
-        for i in films {
-            let f = &s.titles[i];
-            if f.dismissed.is_some_and(|d| d >= f.progress_at) {
-                continue;
-            }
-            entries.push(Entry {
-                tv: false,
-                id: f.doc.id,
-                activity: f.progress_at,
-                action: String::new(),
-                episode: None,
-                fraction: f.progress,
-                upcoming: String::new(),
-                live: f
-                    .seconds
-                    .is_some()
-                    .then_some((f.seconds, f.playing, f.progress_at, f.by)),
-                live_episode: None,
-                display: 1.0,
-            });
-        }
-        let mut order = indices(entries.len());
-        sort(&mut order, &|a, b| {
-            entries[b].activity.cmp(&entries[a].activity)
-        });
-
-        let strings = &self.strings;
-        let mut answer = Answer::default();
-        let mut keys = Keys::default();
-        let mut cols: [Vec<f64>; 10] = Default::default();
-        let (mut action, mut upcoming, mut by) = (vec![], vec![], vec![]);
-        for e in order.iter().map(|&i| &entries[i]) {
-            keys.push(e.tv, e.id);
-            action.push(e.action.clone());
-            upcoming.push(e.upcoming.clone());
-            let (season, episode) = e
-                .episode
-                .map_or((f64::NAN, f64::NAN), |(s, e)| (s as f64, e as f64));
-            let (seconds, playing, at, device) = e.live.unwrap_or((None, None, 0, EMPTY));
-            let live = e
-                .live_episode
-                .map_or((f64::NAN, f64::NAN, f64::NAN), |(s, ep, f)| {
-                    (s as f64, ep as f64, f)
-                });
-            let at = if e.live.is_some() {
-                at as f64
-            } else {
-                f64::NAN
-            };
-            for (column, value) in cols.iter_mut().zip([
-                season,
-                episode,
-                e.fraction,
-                e.display,
-                nan(seconds),
-                flag(playing),
-                at,
-                live.0,
-                live.1,
-                live.2,
-            ]) {
-                column.push(value);
-            }
-            by.push(strings.get(device).to_owned());
-        }
-        keys.put(&mut answer, "continue");
-        answer.put("continue.action", Column::Strings(action));
-        answer.put("continue.upcoming", Column::Strings(upcoming));
-        answer.put("continue.by", Column::Strings(by));
-        let names = [
-            "season",
-            "episode",
-            "fraction",
-            "display",
-            "seconds",
-            "playing",
-            "at",
-            "live_season",
-            "live_episode",
-            "live_fraction",
-        ];
-        for (name, column) in names.iter().zip(cols) {
-            answer.put(&format!("continue.{name}"), Column::Numbers(column));
-        }
-        answer
-    }
-
     /// Seen history before titles are named (den-edge `watchedHistory`), newest first, then by key.
     ///
     /// `history`: `media`, `id`, `at` (0 when the time is unknown), `season`, `episode` (its latest seen regular
@@ -829,7 +587,7 @@ impl Columns {
         let mut seen: Vec<Seen> = Vec::new();
         let mut series_at = Index::new();
         self.rows(now, |id, season, episode, e| {
-            if e.value < FINISHED {
+            if !watched(e.value) {
                 return;
             }
             if title(code(true, id))
@@ -914,29 +672,6 @@ impl Columns {
         answer.put("history.season", Column::Numbers(season));
         answer.put("history.episode", Column::Numbers(episode));
         answer.put("history.episodes", Column::Numbers(count));
-        answer
-    }
-
-    /// The watchlist (den-edge `watchlist`, before titles are named): `media`, `id`, `added_at` (when it was listed,
-    /// `listed_at`), newest addition first, a tie in document order.
-    pub fn watchlist(&self, now: i64) -> Answer {
-        let titles = self.titles(now);
-        let mut listed: Vec<usize> = (0..titles.len())
-            .filter(|&i| !titles[i].deleted && titles[i].status == WATCHLIST)
-            .collect();
-        sort(&mut listed, &|a, b| {
-            titles[b].listed_at().total_cmp(&titles[a].listed_at())
-        });
-        let mut answer = Answer::default();
-        let mut keys = Keys::default();
-        listed
-            .iter()
-            .for_each(|&i| keys.push(titles[i].doc.tv, titles[i].doc.id));
-        keys.put(&mut answer, "watchlist");
-        answer.put(
-            "watchlist.added_at",
-            Column::Numbers(listed.iter().map(|&i| titles[i].listed_at()).collect()),
-        );
         answer
     }
 

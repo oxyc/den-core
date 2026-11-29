@@ -6,11 +6,9 @@ use super::lists::Layouts;
 use super::read::{At, Field, SeasonDoc, TitleDoc, IN_PROGRESS, WATCHED, WATCHLIST};
 use super::{sort, Body, Columns};
 use crate::projection::Lists;
-use crate::series::{continue_entry, ContinueInput, ContinueMark, Coord, Finished};
+use crate::series::{continue_entry, watched, ContinueInput, ContinueMark, Coord, Finished};
 use den_assistant::{ContinueRow, Media, RatedRow, SeenRow, WatchlistRow};
 use serde_json::{json, Value};
-
-const FINISHED: f64 = 0.95;
 
 fn at(field: &Option<Field<impl Copy>>) -> Option<i64> {
     field.as_ref().and_then(|f| f.at).map(|a: At| a.t)
@@ -158,8 +156,7 @@ impl Columns {
                         if latest.is_none_or(|l| at > l.0) {
                             latest = Some((at, season, r.episode, fraction));
                         }
-                        if fraction >= FINISHED
-                            && finished.is_none_or(|f| (at, season, r.episode) > f)
+                        if watched(fraction) && finished.is_none_or(|f| (at, season, r.episode) > f)
                         {
                             finished = Some((at, season, r.episode));
                         }

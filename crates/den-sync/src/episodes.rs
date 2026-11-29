@@ -1,4 +1,4 @@
-use crate::series::WATCHED;
+use crate::series::watched;
 use crate::wire::{name, Stamp};
 use serde_json::{json, Value};
 
@@ -63,7 +63,7 @@ pub fn episode_mark(row: &Value, mark: &Value, authoritative: bool) -> Result<Va
         // A bit that is itself below the threshold says nothing at all — no completion, no time. The rule this
         // replaced did nothing with it, and refusing it instead would never converge: the row stays in the
         // client's canonical store and is offered again on every pull, failing identically forever.
-        if value < WATCHED || held.is_some() {
+        if !watched(value) || held.is_some() {
             return Ok(json!({"action": "keep"}));
         }
         return Ok(json!({"action": "flag"}));

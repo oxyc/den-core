@@ -171,31 +171,6 @@ impl LibraryColumns {
         answer(self.held().history(now))
     }
 
-    pub fn watchlist(&self, now: i64) -> Arc<ColumnsAnswer> {
-        answer(self.held().watchlist(now))
-    }
-
-    /// Continue Watching with `layouts` (JSON, by TMDB id) and `airing` (JSON, or none).
-    pub fn continuing(
-        &self,
-        now: i64,
-        layouts: String,
-        airing: Option<String>,
-    ) -> Result<Arc<ColumnsAnswer>, ColumnsError> {
-        let layouts =
-            den_sync::ColumnsLayouts::read_text(&layouts).map_err(ColumnsError::Refused)?;
-        let airing = airing
-            .as_deref()
-            .map(den_sync::ColumnsAiring::read_text)
-            .transpose()
-            .map_err(ColumnsError::Refused)?;
-        Ok(answer(self.held().continuing(
-            now,
-            &layouts,
-            airing.as_ref(),
-        )))
-    }
-
     /// The newest stamp and when an answer next changes with no write.
     pub fn newest(&self, now: i64) -> Arc<ColumnsAnswer> {
         answer(self.held().newest(now))
