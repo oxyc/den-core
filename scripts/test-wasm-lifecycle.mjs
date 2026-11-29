@@ -166,5 +166,6 @@ for (const [module, budget] of budgets) {
   const gzip = gzipSync(readFileSync(file), { level: 9 }).byteLength;
   console.log(`PASS: ${module}_bg.wasm ${bytes} raw, ${gzip} gzip (budget ${budget})`);
 }
-assert.ok(combined <= 1_323_000, `lifecycle modules total ${combined} bytes (budget 1323000)`);
-console.log(`PASS: lifecycle modules total ${combined} raw (budget 1323000)`);
+// `subtitle_pick` (the player's automatic subtitle, in deferred) added 8 KB.
+assert.ok(combined <= 1_331_000, `lifecycle modules total ${combined} bytes (budget 1331000)`);
+console.log(`PASS: lifecycle modules total ${combined} raw (budget 1331000)`);
