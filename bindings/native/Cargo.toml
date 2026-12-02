@@ -10,7 +10,7 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
 den-sync.workspace = true
-uniffi = "0.32"
+uniffi = "0.33"
 
 [dev-dependencies]
 serde_json.workspace = true
