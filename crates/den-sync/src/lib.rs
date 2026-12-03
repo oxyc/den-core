@@ -11,6 +11,8 @@ mod episodes;
 mod events;
 #[cfg(feature = "hearth")]
 mod hearth;
+#[cfg(feature = "identity-v1")]
+mod identity_v1;
 mod index;
 mod jobs;
 mod library_v4;

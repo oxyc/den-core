@@ -1366,6 +1366,22 @@ fn title_key(value: &str) -> bool {
     id.parse::<u32>().is_ok_and(|id| id > 0)
 }
 
+#[cfg(feature = "identity-v1")]
+fn content_key(value: &str) -> bool {
+    let Some(encoded) = value.strip_prefix("c1:") else {
+        return false;
+    };
+    let Ok(bytes) = crate::library_v4::codec::unbase64(encoded) else {
+        return false;
+    };
+    let Ok(identity) = serde_json::from_slice::<Value>(&bytes) else {
+        return false;
+    };
+    crate::identity_v1::content(&identity)
+        .and_then(|identity| identity.key())
+        .is_ok_and(|key| key == value)
+}
+
 fn approval_entry(value: &Value) -> Result<(), String> {
     let entry = object(value, "invalid_approval")?;
     if !entry.contains_key("value")
@@ -1401,9 +1417,12 @@ pub fn approvals_validate(
 ) -> Result<Value, String> {
     validate(directory)?;
     let root = object(document, "invalid_approvals")?;
-    if root.get("format").and_then(Value::as_u64) != Some(4)
+    let version = (
+        root.get("format").and_then(Value::as_u64),
+        root.get("schema").and_then(Value::as_u64),
+    );
+    if !matches!(version, (Some(4), Some(1)) | (Some(6), Some(2)))
         || root.get("kind").and_then(Value::as_str) != Some("kid-title-approvals")
-        || root.get("schema").and_then(Value::as_u64) != Some(1)
     {
         return Err("invalid_approvals".into());
     }
@@ -1417,7 +1436,21 @@ pub fn approvals_validate(
         .and_then(Value::as_object)
         .ok_or("invalid_approvals")?;
     for (key, entry) in approvals {
-        if !title_key(key) {
+        let valid_key = match version {
+            (Some(4), Some(1)) => title_key(key),
+            (Some(6), Some(2)) => {
+                #[cfg(feature = "identity-v1")]
+                {
+                    content_key(key)
+                }
+                #[cfg(not(feature = "identity-v1"))]
+                {
+                    false
+                }
+            }
+            _ => false,
+        };
+        if !valid_key {
             return Err("invalid_title_key".into());
         }
         approval_entry(entry)?;
@@ -1453,7 +1486,7 @@ pub fn approvals_merge(
     approvals_validate(logical_name, a, directory)?;
     approvals_validate(logical_name, b, directory)?;
     let (a, b) = (a.as_object().unwrap(), b.as_object().unwrap());
-    if a["kid"] != b["kid"] {
+    if a["kid"] != b["kid"] || a["format"] != b["format"] || a["schema"] != b["schema"] {
         return Err("identity_conflict".into());
     }
     let (ua, ub) = (
@@ -1465,9 +1498,9 @@ pub fn approvals_merge(
     } else {
         ua
     };
-    out.insert("format".into(), json!(4));
+    out.insert("format".into(), a["format"].clone());
     out.insert("kind".into(), json!("kid-title-approvals"));
-    out.insert("schema".into(), json!(1));
+    out.insert("schema".into(), a["schema"].clone());
     out.insert("kid".into(), a["kid"].clone());
     let (aa, ba) = (
         a["approvals"].as_object().unwrap(),
