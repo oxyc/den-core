@@ -197,6 +197,19 @@ mod tests {
     use serde_json::{json, Value};
 
     #[test]
+    fn namespaced_identity_crosses_the_swift_binding_unchanged() {
+        let identity = json!({"namespace":"addon:11111111111111111111111111111111","type":"movie","id":"local-7"});
+        let response: Value = serde_json::from_str(&evaluate(
+            json!({"op":"identity_key_v1","kind":"content","identity":identity}).to_string(),
+        ))
+        .unwrap();
+        assert_eq!(
+            response["ok"],
+            "c1:eyJpZCI6ImxvY2FsLTciLCJuYW1lc3BhY2UiOiJhZGRvbjoxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMSIsInR5cGUiOiJtb3ZpZSJ9"
+        );
+    }
+
+    #[test]
     fn a_held_write_crosses_the_native_binding_as_doc_encode_bytes() {
         let season = json!({"format": 4, "kind": "season", "title": {"type": "tv", "id": 1399}, "season": 1,
             "seasonReset": null, "episodes": {}});
