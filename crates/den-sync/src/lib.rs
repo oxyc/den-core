@@ -5,12 +5,18 @@ mod assistant;
 #[cfg(feature = "audio-pick")]
 mod audio;
 mod delivery;
+#[cfg(feature = "hearth")]
 mod downloads;
 mod episodes;
 mod events;
+#[cfg(feature = "hearth")]
+mod hearth;
 mod index;
+mod jobs;
 mod library_v4;
+mod media;
 mod new_episodes;
+mod playback;
 mod preferences;
 mod profiles;
 mod projection;
@@ -29,21 +35,32 @@ use serde_json::{json, Value};
 // plus JSON field names and request framing.
 const MAX_REQUEST_BYTES: usize = 64 * 1024 * 1024;
 
+/// Build-graph evidence for bindings/tests; production clients compile this as `false`.
+#[doc(hidden)]
+pub const HEARTH_POLICY_ENABLED: bool = cfg!(feature = "hearth");
+
 #[cfg(feature = "audio-pick")]
 pub use audio::{audio_pick, AudioPick, AudioReason, AudioTrack};
 pub use delivery::{decide, Action, Command, Decision, Kind, Remote, RemoteRating, RemoteTime};
+#[cfg(feature = "hearth")]
 pub use downloads::{
     download_cancel_safe, download_escalate, download_merge, download_next, download_prune,
     download_retry, download_status, rank_releases, RaceState,
 };
 pub use episodes::episode_mark;
 pub use events::commands;
+#[cfg(feature = "hearth")]
+pub use hearth::{
+    convert as hearth_jobs_convert, gate as hearth_jobs_gate, release_work as hearth_jobs_release,
+};
+pub use jobs::project as jobs_project;
 #[cfg(feature = "library-columns")]
 pub use library_v4::columns::{
     Answer as ColumnsAnswer, Applied as ColumnsApplied, Columns as LibraryColumns,
     Layouts as ColumnsLayouts,
 };
 pub use new_episodes::{new_episodes, COMING_UP_DAYS, FRESH_DAYS};
+pub use playback::failure_controls as playback_failure_controls;
 pub use preferences::{
     interface_language_v1 as preferences_interface_language_v1,
     subtitle_v1 as preferences_subtitle_v1,
@@ -61,7 +78,7 @@ pub use series::{
     aired_episodes, continue_entry, episode_after, is_aired, series_state, ContinueInput,
     ContinueMark, Coord, DatedEpisode, Finished, SeasonCount, UPCOMING_DAYS,
 };
-pub use sources::{outcome as source_outcome, wait as source_wait};
+pub use sources::{outcome as source_outcome, project as source_project, wait as source_wait};
 pub use subtitles::pick as subtitle_pick;
 pub use watch::lease;
 pub use wire::{capture, merge, Stamp};
@@ -329,11 +346,13 @@ enum Request {
         commands: Vec<Value>,
     },
     /// Library v4 §17: two versions of one `set:download:<content>` row.
+    #[cfg(feature = "hearth")]
     DownloadMerge {
         a: Value,
         b: Value,
     },
     /// Library v4 §17: one den-scout answer (or none yet) for a download row.
+    #[cfg(feature = "hearth")]
     DownloadStatus {
         row: Value,
         #[serde(default)]
@@ -343,6 +362,7 @@ enum Request {
         now: i64,
     },
     /// Library v4 §17: the release a stalled download moves on to, from a fresh resolve.
+    #[cfg(feature = "hearth")]
     DownloadNext {
         row: Value,
         #[serde(default)]
@@ -352,11 +372,13 @@ enum Request {
         complete: bool,
     },
     /// Library v4 §17: whether an exhausted download searches again now, and when.
+    #[cfg(feature = "hearth")]
     DownloadRetry {
         row: Value,
         now: i64,
     },
     /// Library v4 §17: whether a row's release may be cancelled at the debrid, given every other download row.
+    #[cfg(feature = "hearth")]
     DownloadCancelSafe {
         row: Value,
         #[serde(default)]
@@ -366,6 +388,7 @@ enum Request {
         identity: Option<String>,
     },
     /// Library v4 §17: one pass of a download's race — what to take, add and cancel. Row-free, so den-hearth calls it.
+    #[cfg(feature = "hearth")]
     DownloadEscalate {
         #[serde(default)]
         releases: Vec<Value>,
@@ -386,6 +409,7 @@ enum Request {
         now: i64,
     },
     /// Library v4 §17: the live download rows to tombstone now.
+    #[cfg(feature = "hearth")]
     DownloadPrune {
         rows: Vec<Value>,
         #[serde(default)]
@@ -397,6 +421,7 @@ enum Request {
         now: i64,
     },
     /// Library v4 §17: the TV's release ranking — play order, the quality badge's release, and a download's pick.
+    #[cfg(feature = "hearth")]
     RankReleases {
         releases: Vec<Value>,
         #[serde(default)]
@@ -425,6 +450,31 @@ enum Request {
     SourceOutcome(serde_json::Map<String, Value>),
     /// den#723: how long a source lookup has waited → its phase, and when its one automatic retry runs.
     SourceWait(serde_json::Map<String, Value>),
+    /// den-spec source-presentation-v1: one stream's neutral controls, display and genuine media facts.
+    SourceProject {
+        stream: Value,
+    },
+    /// den-spec playback-sessions-v1: allowed actions from neutral failure scope and retry timing.
+    PlaybackFailureControls(serde_json::Map<String, Value>),
+    /// den-spec Hearth jobs v1: validate one provider-neutral request/reference/job graph.
+    JobsProject {
+        records: Value,
+    },
+    /// Hearth-only one-time conversion of the final frozen library-v4 queue.
+    #[cfg(feature = "hearth")]
+    HearthJobsConvert {
+        conversion: Value,
+    },
+    /// Hearth/Edge coordinated client and legacy-route gate.
+    #[cfg(feature = "hearth")]
+    HearthJobsGate {
+        input: Value,
+    },
+    /// Hearth-only last-owner decision for one shared provider-work reference.
+    #[cfg(feature = "hearth")]
+    HearthJobsRelease {
+        input: Value,
+    },
     /// den-edge#1480: the subtitle a playback turns on by itself, from the viewer's setting, the audio and the tracks.
     SubtitlePick(serde_json::Map<String, Value>),
     /// Recovery code §2: 22 random bytes (hex) from the platform's CSPRNG → `{code, data}`.
@@ -1190,25 +1240,31 @@ fn run(request: Request) -> Result<Value, String> {
             identity,
             commands,
         } => library_v4::delivery::delivery_write(document.as_ref(), &identity, &commands),
+        #[cfg(feature = "hearth")]
         Request::DownloadMerge { a, b } => download_merge(&a, &b),
+        #[cfg(feature = "hearth")]
         Request::DownloadStatus {
             row,
             answer,
             clock,
             now,
         } => download_status(&row, answer.as_ref(), clock.as_ref(), now),
+        #[cfg(feature = "hearth")]
         Request::DownloadNext {
             row,
             releases,
             resolution,
             complete,
         } => download_next(&row, &releases, &resolution, complete),
+        #[cfg(feature = "hearth")]
         Request::DownloadRetry { row, now } => download_retry(&row, now),
+        #[cfg(feature = "hearth")]
         Request::DownloadCancelSafe {
             row,
             rows,
             identity,
         } => download_cancel_safe(&row, &rows, identity.as_deref()),
+        #[cfg(feature = "hearth")]
         Request::DownloadEscalate {
             releases,
             original,
@@ -1234,12 +1290,14 @@ fn run(request: Request) -> Result<Value, String> {
             },
             now,
         ),
+        #[cfg(feature = "hearth")]
         Request::DownloadPrune {
             rows,
             states,
             watched,
             now,
         } => download_prune(&rows, &states, &watched, now),
+        #[cfg(feature = "hearth")]
         Request::RankReleases {
             releases,
             original,
@@ -1282,6 +1340,15 @@ fn run(request: Request) -> Result<Value, String> {
         }
         Request::SourceOutcome(input) => source_outcome(&input),
         Request::SourceWait(input) => source_wait(&input),
+        Request::SourceProject { stream } => source_project(&stream),
+        Request::PlaybackFailureControls(input) => playback_failure_controls(&input),
+        Request::JobsProject { records } => jobs_project(&records),
+        #[cfg(feature = "hearth")]
+        Request::HearthJobsConvert { conversion } => hearth_jobs_convert(&conversion),
+        #[cfg(feature = "hearth")]
+        Request::HearthJobsGate { input } => hearth_jobs_gate(&input),
+        #[cfg(feature = "hearth")]
+        Request::HearthJobsRelease { input } => hearth_jobs_release(&input),
         Request::SubtitlePick(input) => subtitle_pick(&input),
     }
 }

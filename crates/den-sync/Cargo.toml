@@ -6,7 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-default = ["recovery-kdf", "recovery-code", "tracker-delivery", "profile-admin", "library-columns", "audio-pick", "apple"]
+default = ["recovery-kdf", "recovery-code", "tracker-delivery", "profile-admin", "library-columns", "audio-pick", "apple", "hearth"]
 recovery-kdf = ["dep:argon2"]
 # `recovery_code` and `recovery_read`: everywhere a recovery code is made or typed. Not in Tizen 3's core, whose tier
 # has no recovery.
@@ -17,6 +17,9 @@ audio-pick = []
 # The ops only the Apple apps call (`aired_episodes`, `series_state`, `commands`, `retry`, `profile_household_audit`,
 # `profile_policy_normalize_legacy`): in the native binding, not in any browser module.
 apple = []
+# Legacy library-v4 queue conversion and provider execution policy. Hearth links this; Apple and browser bindings do
+# not, so provider identity, cache/swarm inference, release races and reannounce controls cannot enter client builds.
+hearth = []
 tracker-delivery = []
 profile-admin = []
 # `LibraryColumns`: in the native binding and the browser startup module, not in the compatibility core, the deferred

@@ -1,7 +1,7 @@
 //! The audio track a playback starts on: one rule for the Apple TV and iPhone players (through `evaluate`) and for
 //! Hearth's Remux and Scout, which link the crate.
 
-use crate::downloads::canonical;
+use crate::media::canonical;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::cmp::Reverse;

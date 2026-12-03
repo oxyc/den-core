@@ -53,31 +53,25 @@ fn required(object: &Map<String, Value>, name: &str) -> Result<u64, String> {
 }
 
 /// One answer: the result, the dependency it names, the list to show and its caveat, and the two decisions.
-fn verdict(
-    result: &str,
-    category: Option<&str>,
-    list: &str,
-    caveat: Value,
-    retryable: bool,
-) -> Value {
+fn verdict(result: &str, scope: Option<&str>, list: &str, caveat: Value, retryable: bool) -> Value {
     json!({
         "result": result,
-        "category": category,
+        "scope": scope,
         "list": list,
         "caveat": caveat,
         "may_mark_unavailable": result == "confirmed_empty",
-        "retryable": retryable,
+        "actions": if retryable { json!(["retry"]) } else { json!([]) },
     })
 }
 
-/// The dependency a degraded answer names, in words safe to show and report.
-fn category(reason: &str) -> Option<&'static str> {
+/// The neutral scope of a degraded answer. Provider-specific reasons remain display/diagnostic text upstream.
+fn degradation_scope(reason: &str) -> Option<&'static str> {
     match reason {
-        "cache-check" => Some("debrid"),
         // A held list: its body's `outage_built_at` says so, and Scout also sends it while a healthy list rebuilds.
         "stale_list" => None,
-        // `indexers`, and any reason a newer addon sends: its search is what is impaired.
-        _ => Some("source_discovery"),
+        // A cache check, indexer, or a reason added by a newer source authority affects this source lookup. The
+        // client may retry or choose another source; it never branches on the provider-specific reason.
+        _ => Some("source"),
     }
 }
 
@@ -100,14 +94,14 @@ pub fn outcome(input: &Map<String, Value>) -> Result<Value, String> {
         // A data gap, not an outage.
         Some("missing") => return Ok(kept("no_imdb", None, false)),
         // The lookup itself failed: it says nothing about the title.
-        Some("lookup_failed") => return Ok(kept("failed_retryable", None, true)),
+        Some("lookup_failed") => return Ok(kept("failed_retryable", Some("service"), true)),
         Some("resolved") if !replies.is_empty() => {}
         _ => return Err(INVALID.into()),
     }
 
     let mut streams = 0u64;
     let (mut stale_since, mut missing, mut late, mut failed) = (None::<u64>, 0u64, 0u64, 0u64);
-    let (mut debrid, mut impaired) = (false, false);
+    let mut impaired = false;
     // Something kept this lookup from speaking for every source: never a confirmed empty.
     let mut gap = false;
     // Something kept the list it found from being complete.
@@ -124,8 +118,7 @@ pub fn outcome(input: &Map<String, Value>) -> Result<Value, String> {
                 streams = streams.saturating_add(count);
                 // The response's `X-Den-Degraded` reason, as sent.
                 if let Some(reason) = field(reply, "degraded", Value::as_str)? {
-                    debrid |= category(reason) == Some("debrid");
-                    impaired |= category(reason) == Some("source_discovery");
+                    impaired |= degradation_scope(reason).is_some();
                     gap = true;
                 }
                 // The addon's own account of its list (Scout's `den`); absent from an older addon.
@@ -158,13 +151,7 @@ pub fn outcome(input: &Map<String, Value>) -> Result<Value, String> {
         gap = true;
         short = true;
     }
-    let category = if debrid {
-        Some("debrid")
-    } else if impaired {
-        Some("source_discovery")
-    } else {
-        None
-    };
+    let scope = impaired.then_some("source");
 
     if streams > 0 {
         let result = if stale_since.is_some() {
@@ -184,13 +171,164 @@ pub fn outcome(input: &Map<String, Value>) -> Result<Value, String> {
                 "failed_addons": failed,
             })
         };
-        return Ok(verdict(result, category, "new", caveat, result != "live"));
+        return Ok(verdict(result, scope, "new", caveat, result != "live"));
     }
-    Ok(match (gap, category) {
+    Ok(match (gap, scope) {
         (false, _) => verdict("confirmed_empty", None, "none", Value::Null, false),
-        (true, Some(category)) => kept("degraded", Some(category), true),
+        (true, Some(scope)) => kept("degraded", Some(scope), true),
         (true, None) => kept("failed_retryable", None, true),
     })
+}
+
+fn text(value: Option<&Value>) -> Option<&str> {
+    value
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+}
+
+fn locale(value: &str) -> bool {
+    let mut parts = value.split('-');
+    parts.next().is_some_and(|part| {
+        (2..=8).contains(&part.len()) && part.chars().all(|c| c.is_ascii_alphabetic())
+    }) && parts.all(|part| {
+        (1..=8).contains(&part.len()) && part.chars().all(|c| c.is_ascii_alphanumeric())
+    })
+}
+
+fn media(value: &Value) -> Result<Value, String> {
+    let media = value.as_object().ok_or(INVALID)?;
+    let allowed = [
+        "container",
+        "videoCodec",
+        "audioCodecs",
+        "frameRate",
+        "languages",
+        "sizeBytes",
+    ];
+    if media.keys().any(|key| !allowed.contains(&key.as_str())) {
+        return Err(INVALID.into());
+    }
+    for key in ["container", "videoCodec"] {
+        if media
+            .get(key)
+            .is_some_and(|value| text(Some(value)).is_none())
+        {
+            return Err(INVALID.into());
+        }
+    }
+    for key in ["audioCodecs", "languages"] {
+        if let Some(values) = media.get(key) {
+            let values = values
+                .as_array()
+                .filter(|values| !values.is_empty())
+                .ok_or(INVALID)?;
+            if values.iter().any(|value| text(Some(value)).is_none())
+                || key == "languages"
+                    && values
+                        .iter()
+                        .any(|value| !locale(value.as_str().unwrap_or_default()))
+            {
+                return Err(INVALID.into());
+            }
+        }
+    }
+    if media.get("sizeBytes").is_some_and(|value| {
+        value
+            .as_u64()
+            .is_none_or(|size| size > crate::wire::MAX_SAFE_INTEGER)
+    }) {
+        return Err(INVALID.into());
+    }
+    if let Some(rate) = media.get("frameRate") {
+        let rate = rate.as_object().ok_or(INVALID)?;
+        if rate.len() != 2
+            || !rate.contains_key("numerator")
+            || !rate.contains_key("denominator")
+            || rate.values().any(|value| {
+                value
+                    .as_u64()
+                    .is_none_or(|value| value == 0 || value > crate::wire::MAX_SAFE_INTEGER)
+            })
+        {
+            return Err(INVALID.into());
+        }
+    }
+    Ok(value.clone())
+}
+
+/// A source-presentation-v1 stream reduced to neutral controls, display text and genuine media facts.
+pub fn project(stream: &Value) -> Result<Value, String> {
+    let stream = stream.as_object().ok_or(INVALID)?;
+    let mut standard = stream.clone();
+    let extension = standard.remove("denSource");
+    let display = if stream.contains_key("name") || stream.contains_key("description") {
+        for key in ["name", "description"] {
+            if stream
+                .get(key)
+                .is_some_and(|value| text(Some(value)).is_none())
+            {
+                return Err(INVALID.into());
+            }
+        }
+        let mut display = Map::new();
+        for key in ["name", "description"] {
+            if let Some(value) = stream.get(key) {
+                display.insert(key.into(), value.clone());
+            }
+        }
+        Value::Object(display)
+    } else {
+        text(stream.get("title")).map_or_else(|| json!({}), |title| json!({"legacyTitle": title}))
+    };
+    let Some(extension) = extension else {
+        return Ok(
+            json!({"readiness":"unknown", "actions":[], "display":display, "stream":standard}),
+        );
+    };
+    let extension = extension.as_object().ok_or(INVALID)?;
+    let allowed = ["sourceOptionId", "readiness", "actions", "media"];
+    if !extension.contains_key("sourceOptionId")
+        || !extension.contains_key("actions")
+        || extension.keys().any(|key| !allowed.contains(&key.as_str()))
+        || text(extension.get("sourceOptionId")).is_none()
+    {
+        return Err(INVALID.into());
+    }
+    let readiness = extension
+        .get("readiness")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown");
+    let actions = extension["actions"].as_array().ok_or(INVALID)?;
+    let allowed_actions: &[&str] = match readiness {
+        "ready" => &["play"],
+        "preparing" | "unknown" => &[],
+        "unavailable" => &["prepare"],
+        _ => return Err(INVALID.into()),
+    };
+    if actions.iter().any(|action| {
+        action
+            .as_str()
+            .is_none_or(|action| !allowed_actions.contains(&action))
+    }) || actions.len()
+        != actions
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+    {
+        return Err(INVALID.into());
+    }
+    let mut result = json!({
+        "sourceOptionId": extension["sourceOptionId"],
+        "readiness": readiness,
+        "actions": actions,
+        "display": display,
+        "stream": standard,
+    });
+    if let Some(facts) = extension.get("media") {
+        result["media"] = media(facts)?;
+    }
+    Ok(result)
 }
 
 /// `source_wait`: `elapsed_ms` since the current request began, `attempt` (0, or 1 once the automatic retry ran),

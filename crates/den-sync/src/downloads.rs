@@ -5,6 +5,8 @@
 //! The queue's live figures (percent, rate, ETA, the swarm) are never synced: each client asks den-scout itself. So
 //! nothing here reads a clock or a network; the poll answer, the row and `now` arrive as inputs.
 
+use crate::jobs::is_legacy_download as is_download;
+use crate::media::canonical;
 use crate::wire::{stamp, Stamp};
 use serde_json::{json, Map, Value};
 
@@ -41,30 +43,6 @@ const CAP_RETRY: i64 = 15 * 60_000;
 const RETRY_FIRST: i64 = 15 * 60_000;
 /// The longest wait between searches. A download is never given up on, so it settles at four searches a day.
 const RETRY_CEILING: i64 = 6 * 3_600_000;
-
-pub(crate) fn is_download(name: &str) -> bool {
-    name.starts_with("download:")
-}
-
-/// A download row's values merged (each by the later stamp, as every settings row), then every value stamped
-/// earlier than the `removed` tombstone dropped: a removal ends the download, and a later start writes its values
-/// after it. Taking the later stamp per value and dropping below one maximum keeps the merge a join.
-pub(crate) fn clean(values: &mut Map<String, Value>) -> Result<(), String> {
-    let Some(removed) = values.get("removed") else {
-        return Ok(());
-    };
-    let at = stamp(&removed["at"])?;
-    let mut dropped = Vec::new();
-    for (key, value) in values.iter() {
-        if key != "removed" && stamp(&value["at"])? < at {
-            dropped.push(key.clone());
-        }
-    }
-    for key in dropped {
-        values.remove(&key);
-    }
-    Ok(())
-}
 
 /// `download_merge`: two versions of one `set:download:<content>` row.
 pub fn download_merge(a: &Value, b: &Value) -> Result<Value, String> {
@@ -666,102 +644,6 @@ fn legacy_file(name: &str) -> bool {
         || name
             .split(|c: char| !c.is_ascii_alphanumeric())
             .any(|word| word == "xvid" || word == "divx")
-}
-
-const COMMON: [(&str, &str); 24] = [
-    ("en", "english"),
-    ("es", "spanish"),
-    ("fr", "french"),
-    ("de", "german"),
-    ("it", "italian"),
-    ("pt", "portuguese"),
-    ("ru", "russian"),
-    ("ja", "japanese"),
-    ("ko", "korean"),
-    ("zh", "chinese"),
-    ("hi", "hindi"),
-    ("ta", "tamil"),
-    ("te", "telugu"),
-    ("ml", "malayalam"),
-    ("ar", "arabic"),
-    ("tr", "turkish"),
-    ("th", "thai"),
-    ("sv", "swedish"),
-    ("da", "danish"),
-    ("nb", "norwegian"),
-    ("fi", "finnish"),
-    ("nl", "dutch"),
-    ("pl", "polish"),
-    ("id", "indonesian"),
-];
-
-/// A canonical two-letter key for a language, across ISO 639-1 and both 639-2 forms (the TV's
-/// `LanguageCatalog.canonical`): `swe`, `sv` and `Swedish` all read `sv`. A code with no two-letter equivalent here
-/// comes back as its lowercased primary subtag.
-pub(crate) fn canonical(code: &str) -> String {
-    let lowered = code.to_lowercase();
-    let base: String = lowered.chars().take_while(|c| c.is_alphabetic()).collect();
-    if COMMON.iter().any(|(two, _)| *two == base) {
-        return base;
-    }
-    let alias = match base.as_str() {
-        // OpenSubtitles' own legacy codes.
-        "pob" | "pb" => Some("pt"),
-        "scc" => Some("sr"),
-        "scr" => Some("hr"),
-        // ISO 639-2, bibliographic and terminologic, and the macrolanguage code for Norwegian.
-        "eng" => Some("en"),
-        "spa" => Some("es"),
-        "fra" | "fre" => Some("fr"),
-        "deu" | "ger" => Some("de"),
-        "ita" => Some("it"),
-        "por" => Some("pt"),
-        "rus" => Some("ru"),
-        "jpn" => Some("ja"),
-        "kor" => Some("ko"),
-        "zho" | "chi" => Some("zh"),
-        "hin" => Some("hi"),
-        "tam" => Some("ta"),
-        "tel" => Some("te"),
-        "mal" => Some("ml"),
-        "ara" => Some("ar"),
-        "tur" => Some("tr"),
-        "tha" => Some("th"),
-        "swe" => Some("sv"),
-        "dan" => Some("da"),
-        "nor" | "nob" | "no" | "nno" | "nn" => Some("nb"),
-        "fin" => Some("fi"),
-        "nld" | "dut" => Some("nl"),
-        "pol" => Some("pl"),
-        "ind" => Some("id"),
-        // The other languages releases tag audio with; their two-letter codes stand as they are.
-        "ice" | "isl" => Some("is"),
-        "cze" | "ces" => Some("cs"),
-        "slo" | "slk" => Some("sk"),
-        "hun" => Some("hu"),
-        "rum" | "ron" => Some("ro"),
-        "bul" => Some("bg"),
-        "hrv" => Some("hr"),
-        "srp" => Some("sr"),
-        "slv" => Some("sl"),
-        "gre" | "ell" => Some("el"),
-        "ukr" => Some("uk"),
-        "est" => Some("et"),
-        "lav" => Some("lv"),
-        "lit" => Some("lt"),
-        "heb" => Some("he"),
-        "per" | "fas" => Some("fa"),
-        "vie" => Some("vi"),
-        "may" | "msa" => Some("ms"),
-        _ => None,
-    };
-    if let Some(alias) = alias {
-        return alias.into();
-    }
-    if let Some((two, _)) = COMMON.iter().find(|(_, name)| *name == lowered) {
-        return (*two).into();
-    }
-    base
 }
 
 /// The highest-quality release among `indices` (the TV's `QualityBadge.bestStream`): the lowest tier, then the best

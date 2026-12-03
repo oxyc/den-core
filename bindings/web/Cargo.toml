@@ -17,3 +17,6 @@ default = ["tracker-delivery", "profile-admin", "recovery-code"]
 recovery-code = ["den-sync/recovery-code"]
 tracker-delivery = ["den-sync/tracker-delivery"]
 profile-admin = ["den-sync/profile-admin"]
+
+[dev-dependencies]
+serde_json.workspace = true

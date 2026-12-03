@@ -268,6 +268,37 @@ mod tests {
     }
 
     #[test]
+    fn native_exposes_neutral_jobs_and_not_hearth_execution_policy() {
+        let call = |request: Value| -> Value {
+            serde_json::from_str(&evaluate(request.to_string())).unwrap()
+        };
+        let records = json!({"requests":[], "references":[], "jobs":[]});
+        assert_eq!(
+            call(json!({"op":"jobs_project", "records":records}))["ok"],
+            records
+        );
+        let provider_job = json!({"requests":[], "references":[], "jobs":[{
+            "jobId":"job-a","target":{"kind":"film","ref":"content-a"},"state":"queued",
+            "attempt":1,"actions":["cancel"],"createdAt":1,"updatedAt":1,"infoHash":"provider-state"}]});
+        assert_eq!(
+            call(json!({"op":"jobs_project", "records":provider_job}))["error"],
+            "invalid_hearth_jobs"
+        );
+        let rank = call(json!({"op":"rank_releases", "releases":[]}));
+        // A package-only native build is the production graph and omits Hearth. `cargo test --workspace` also
+        // builds den-sync as a workspace member, so Cargo's additive feature unification enables Hearth there.
+        if den_sync::HEARTH_POLICY_ENABLED {
+            assert!(rank.get("ok").is_some());
+        } else {
+            assert_eq!(rank["error"], "invalid_request");
+            assert_eq!(
+                call(json!({"op":"download_status", "row":{}, "now":0}))["error"],
+                "invalid_request"
+            );
+        }
+    }
+
+    #[test]
     fn shared_profile_contract_crosses_the_native_binding() {
         let fixture: Value = serde_json::from_str(include_str!(
             "../../../crates/den-sync/tests/fixtures/profiles-v1.json"

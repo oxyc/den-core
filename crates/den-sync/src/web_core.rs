@@ -366,8 +366,10 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             )
         }
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        #[cfg(feature = "hearth")]
         "download_merge" => download_merge(&value(&mut fields, "a")?, &value(&mut fields, "b")?),
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
+        #[cfg(feature = "hearth")]
         "download_status" => {
             let answer = optional::<Value>(&mut fields, "answer")?;
             let clock = optional::<Value>(&mut fields, "clock")?;
@@ -379,6 +381,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             )
         }
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        #[cfg(feature = "hearth")]
         "download_next" => download_next(
             &value(&mut fields, "row")?,
             &default_vector(&mut fields, "releases")?,
@@ -386,14 +389,17 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             default(&mut fields, "complete")?,
         ),
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        #[cfg(feature = "hearth")]
         "download_retry" => download_retry(&value(&mut fields, "row")?, take(&mut fields, "now")?),
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        #[cfg(feature = "hearth")]
         "download_cancel_safe" => download_cancel_safe(
             &value(&mut fields, "row")?,
             &default_vector(&mut fields, "rows")?,
             optional::<String>(&mut fields, "identity")?.as_deref(),
         ),
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        #[cfg(feature = "hearth")]
         "download_escalate" => {
             let releases = default_vector(&mut fields, "releases")?;
             let original = optional::<String>(&mut fields, "original")?;
@@ -416,6 +422,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             )
         }
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        #[cfg(feature = "hearth")]
         "download_prune" => download_prune(
             &vector(&mut fields, "rows")?,
             &default(&mut fields, "states")?,
@@ -423,6 +430,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             take(&mut fields, "now")?,
         ),
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        #[cfg(feature = "hearth")]
         "rank_releases" => {
             let original = optional::<String>(&mut fields, "original")?;
             let preferred = optional::<String>(&mut fields, "preferred")?;
@@ -470,6 +478,27 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
         "source_outcome" => sources::outcome(&fields),
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "source_wait" => sources::wait(&fields),
+        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        "source_project" => sources::project(&value(&mut fields, "stream")?),
+        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        "playback_failure_controls" => playback::failure_controls(&fields),
+        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        "jobs_project" => jobs::project(&value(&mut fields, "records")?),
+        #[cfg(all(
+            feature = "hearth",
+            any(not(feature = "browser-startup"), feature = "browser-deferred")
+        ))]
+        "hearth_jobs_convert" => hearth::convert(&value(&mut fields, "conversion")?),
+        #[cfg(all(
+            feature = "hearth",
+            any(not(feature = "browser-startup"), feature = "browser-deferred")
+        ))]
+        "hearth_jobs_gate" => hearth::gate(&value(&mut fields, "input")?),
+        #[cfg(all(
+            feature = "hearth",
+            any(not(feature = "browser-startup"), feature = "browser-deferred")
+        ))]
+        "hearth_jobs_release" => hearth::release_work(&value(&mut fields, "input")?),
         // The player's automatic subtitle, once per play: Den Web asks it with the deferred module loaded.
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "subtitle_pick" => subtitles::pick(&fields),
