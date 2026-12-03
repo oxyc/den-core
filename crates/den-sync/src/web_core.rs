@@ -413,6 +413,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
                     title.as_ref(),
                     &default_vector(&mut fields, "groups")?,
                     &default_vector(&mut fields, "videos")?,
+                    take(&mut fields, "now")?,
                 );
             }
             #[cfg(not(feature = "identity-v1-library"))]

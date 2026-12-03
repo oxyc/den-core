@@ -117,6 +117,60 @@ fn covering_resets_hide_offline_video_state() {
 }
 
 #[test]
+fn reset_then_new_progress_advances_viewing_and_survives_offline_merge() {
+    let content = addon('2', "shared");
+    let group = json!({"content":content,"id":"season:1"});
+    let video = json!({"content":content,"id":"shared:1:2"});
+    let title = json!({"format":6,"kind":"title","content":content,"videosReset":[5000,0,D]});
+    let group_document =
+        json!({"format":6,"kind":"video-group","group":group,"videosReset":[6000,0,D]});
+    let offline = json!({
+        "format":6,"kind":"video","video":video,"group":group,
+        "register":{"progress":{"value":0.8,"at":[5500,0,D],"viewing":2,"seconds":960},
+            "imported":false,"plays":{},"cleared":null}
+    });
+
+    let written = call(json!({
+        "op":"apply_write","target":video,"title":title,"groups":[group_document],
+        "videos":[offline],"write":{"kind":"progress","value":0.2,"seconds":240,
+            "at":[7000,0,D]},"now":7000
+    }));
+    let fresh = &written["documents"][0];
+    assert_eq!(fresh["group"], group);
+    assert_eq!(fresh["register"]["progress"]["viewing"], 3);
+
+    let merged = call(json!({"op":"doc_merge","a":offline,"b":fresh}));
+    assert_eq!(merged["register"]["progress"]["value"], 0.2);
+    assert_eq!(merged["register"]["progress"]["viewing"], 3);
+    let state = call(json!({
+        "op":"video_state_v1","title":title,"group":group_document,"video":merged,"now":7000
+    }));
+    assert_eq!(state["resume"]["value"], 0.2);
+}
+
+#[test]
+fn stale_progress_replay_cannot_replace_post_reset_progress() {
+    let content = addon('2', "shared");
+    let group = json!({"content":content,"id":"season:1"});
+    let video = json!({"content":content,"id":"shared:1:2"});
+    let title = json!({"format":6,"kind":"title","content":content,"videosReset":[5000,0,D]});
+    let group_document =
+        json!({"format":6,"kind":"video-group","group":group,"videosReset":[6000,0,D]});
+    let current = json!({
+        "format":6,"kind":"video","video":video,"group":group,
+        "register":{"progress":{"value":0.2,"at":[7000,0,D],"viewing":3,"seconds":240},
+            "imported":false,"plays":{},"cleared":null}
+    });
+
+    let replayed = call(json!({
+        "op":"apply_write","target":video,"title":title,"groups":[group_document],
+        "videos":[current],"write":{"kind":"progress","value":0.8,"seconds":960,
+            "at":[5500,0,D]},"now":7000
+    }));
+    assert_eq!(replayed["documents"], json!([]));
+}
+
+#[test]
 fn video_merge_uses_the_v1_identity_even_when_group_context_arrives_later() {
     let content = addon('2', "shared");
     let video = json!({"content":content,"id":"shared:1:2"});

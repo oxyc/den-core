@@ -5,6 +5,7 @@
 //! rewrites remain caller-owned, and the functions here produce the deterministic records to commit atomically.
 
 use crate::library_v4::{self, doc, jcs, merge};
+use crate::series::watched;
 use crate::watch;
 use crate::wire::{stamp, Stamp};
 use serde_json::{json, Map, Value};
@@ -14,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const FORMAT: u64 = 6;
 pub const IDENTITY_VERSION: u64 = 1;
 pub const WIRE_MINIMUM: u64 = 6;
+
+const DAY: i64 = 86_400_000;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContentIdentity {
@@ -537,6 +540,73 @@ fn default_register() -> Map<String, Value> {
     ])
 }
 
+fn effective_t(at: &Stamp, now: i64) -> i64 {
+    if at.0 > now.saturating_add(DAY) {
+        0
+    } else {
+        at.0
+    }
+}
+
+fn reset_floor(resets: &[Stamp], now: i64) -> i64 {
+    resets
+        .iter()
+        .map(|reset| effective_t(reset, now))
+        .max()
+        .unwrap_or(0)
+}
+
+fn at_of(value: Option<&Value>) -> Option<Stamp> {
+    stamp(&value?["at"]).ok()
+}
+
+fn cleared_of(register: &Map<String, Value>) -> Option<(u64, Stamp)> {
+    let cleared = register.get("cleared").filter(|value| !value.is_null())?;
+    Some((doc::safe_u64(&cleared[0])?, stamp(&cleared[1]).ok()?))
+}
+
+fn register_stamps(register: &Map<String, Value>) -> [Option<Stamp>; 2] {
+    [
+        at_of(register.get("progress")),
+        cleared_of(register).map(|(_, at)| at),
+    ]
+}
+
+fn stale(stored: &[Option<Stamp>], at: &Stamp, now: i64) -> bool {
+    stored
+        .iter()
+        .flatten()
+        .any(|stored| effective_t(stored, now) > 0 && stored >= at)
+}
+
+fn plays_of(register: &Map<String, Value>) -> Vec<(i64, u64)> {
+    register
+        .get("plays")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(key, value)| Some((doc::play_key(key)?, doc::safe_u64(value)?)))
+        .collect()
+}
+
+fn add_play(register: &mut Map<String, Value>, viewing: u64, at: u64) {
+    let mut plays = plays_of(register);
+    if plays.iter().any(|(key, _)| *key == viewing as i64) {
+        return;
+    }
+    plays.push((viewing as i64, at));
+    register.insert("plays".into(), Value::Object(merge::select(&mut plays)));
+}
+
+fn hidden_play(register: &Map<String, Value>, viewing: u64, reset: i64) -> bool {
+    let cleared = cleared_of(register)
+        .map(|(viewing, _)| viewing as i64)
+        .unwrap_or(-1);
+    plays_of(register)
+        .iter()
+        .any(|(key, at)| *key == viewing as i64 && (*at as i64 <= reset || *key <= cleared))
+}
+
 fn writer_stamp(value: &Value) -> Result<Stamp, String> {
     let at = stamp(value)?;
     let valid_device = at.2.is_empty()
@@ -563,58 +633,121 @@ fn resets(title: Option<&Map<String, Value>>, group: Option<&Map<String, Value>>
     .collect()
 }
 
-fn progress(
+fn progress_value(write: &Value, at: &Stamp, viewing: u64) -> Result<Value, String> {
+    let value = write["value"].as_f64().ok_or("invalid_progress")?;
+    if !(0.0..=1.0).contains(&value) {
+        return Err("invalid_progress".into());
+    }
+    let mut progress = json!({"value": write["value"], "at": at, "viewing": viewing});
+    if let Some(seconds) = write.get("seconds").filter(|seconds| !seconds.is_null()) {
+        if !seconds
+            .as_f64()
+            .is_some_and(|seconds| (0.0..=1e7).contains(&seconds))
+        {
+            return Err("invalid_seconds".into());
+        }
+        progress["seconds"] = seconds.clone();
+    }
+    if let Some(playing) = write.get("playing") {
+        if !playing.is_boolean() {
+            return Err("invalid_playing".into());
+        }
+        progress["playing"] = playing.clone();
+    }
+    Ok(progress)
+}
+
+fn episode_progress(
     register: &mut Map<String, Value>,
     write: &Value,
     at: &Stamp,
     resets: &[Stamp],
-    completed: bool,
+    now: i64,
 ) -> Result<(), String> {
-    let state = watch::episode_state(&Value::Object(register.clone()), resets, at.0)?;
-    let current = register.get("progress");
-    let mut viewing = write
-        .get("viewing")
-        .and_then(doc::safe_u64)
-        .or_else(|| current.and_then(|progress| doc::safe_u64(&progress["viewing"])))
+    let reset = reset_floor(resets, now);
+    let stored = register.get("progress").cloned();
+    let viewing = stored
+        .as_ref()
+        .and_then(|progress| doc::safe_u64(&progress["viewing"]))
+        .or_else(|| write.get("viewing").and_then(doc::safe_u64))
         .unwrap_or(0);
-    let current_value = current
-        .and_then(|progress| progress["value"].as_f64())
-        .unwrap_or(0.0);
-    let value = if completed {
-        1.0
+    let state = watch::episode_state(&Value::Object(register.clone()), resets, now)?;
+    let value = write["value"].as_f64().ok_or("invalid_progress")?;
+    let finished = !watched(value)
+        && stored
+            .as_ref()
+            .is_some_and(|progress| watched(progress["value"].as_f64().unwrap_or(0.0)));
+    let hidden = stored.as_ref().is_some_and(|progress| {
+        stamp(&progress["at"]).is_ok_and(|stamp| effective_t(&stamp, now) <= reset)
+    });
+    let imported = stored.is_none()
+        && register.get("imported").and_then(Value::as_bool) == Some(true)
+        && state["watched"] == json!(true);
+    let next = if finished || hidden || imported || hidden_play(register, viewing, reset) {
+        viewing.checked_add(1).ok_or("viewing_overflow")?
     } else {
-        write["value"].as_f64().ok_or("invalid_progress")?
+        viewing
     };
-    if !(0.0..=1.0).contains(&value) {
-        return Err("invalid_progress".into());
+    if (stored.is_none() || next != viewing) && value <= 0.0 {
+        return Ok(());
     }
-    if (current_value >= 0.9 || state["watched"] == json!(true)) && value < 0.9 {
-        viewing = viewing.checked_add(1).ok_or("viewing_overflow")?;
+    register.insert("progress".into(), progress_value(write, at, next)?);
+    if watched(value) {
+        add_play(register, next, at.0 as u64);
     }
-    let mut written = json!({"value": value, "at": at, "viewing": viewing});
-    if let Some(seconds) = write.get("seconds") {
-        seconds
-            .as_f64()
-            .filter(|seconds| (0.0..=1e7).contains(seconds))
-            .ok_or("invalid_seconds")?;
-        written["seconds"] = seconds.clone();
+    Ok(())
+}
+
+fn episode_mark_watched(
+    register: &mut Map<String, Value>,
+    write: &Value,
+    at: &Stamp,
+    resets: &[Stamp],
+    now: i64,
+) -> Result<(), String> {
+    let state = watch::episode_state(&Value::Object(register.clone()), resets, now)?;
+    if state["watched"] == json!(true) {
+        return Ok(());
     }
-    register.insert("progress".into(), written);
-    if completed || value >= 0.9 {
-        let watched_at = write
-            .get("watched_at")
-            .and_then(doc::safe_u64)
-            .unwrap_or(at.0 as u64);
-        let mut plays: Vec<(i64, u64)> = register
-            .get("plays")
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-            .filter_map(|(key, value)| Some((doc::play_key(key)?, doc::safe_u64(value)?)))
-            .collect();
-        plays.push((viewing as i64, watched_at));
-        register.insert("plays".into(), Value::Object(merge::select(&mut plays)));
+    let reset = reset_floor(resets, now);
+    let viewing = state["viewing"].as_u64().unwrap_or(0);
+    let finished_hidden = register.get("progress").is_some_and(|progress| {
+        watched(progress["value"].as_f64().unwrap_or(0.0))
+            && stamp(&progress["at"]).is_ok_and(|stamp| effective_t(&stamp, now) <= reset)
+    });
+    let next = if finished_hidden || hidden_play(register, viewing, reset) {
+        viewing + 1
+    } else {
+        viewing
+    };
+    register.insert(
+        "progress".into(),
+        json!({"value": 1, "at": at, "viewing": next}),
+    );
+    let watched_at = write
+        .get("watched_at")
+        .and_then(doc::safe_u64)
+        .unwrap_or(at.0 as u64);
+    add_play(register, next, watched_at);
+    Ok(())
+}
+
+fn episode_unwatch(
+    register: &mut Map<String, Value>,
+    at: &Stamp,
+    resets: &[Stamp],
+    now: i64,
+) -> Result<(), String> {
+    let state = watch::episode_state(&Value::Object(register.clone()), resets, now)?;
+    if state["watched"] != json!(true) && state["resume"].is_null() {
+        return Ok(());
     }
+    let viewing = state["viewing"].as_u64().unwrap_or(0);
+    register.insert("cleared".into(), json!([viewing, at]));
+    register.insert(
+        "progress".into(),
+        json!({"value": 0, "at": at, "viewing": viewing + 1}),
+    );
     Ok(())
 }
 
@@ -640,6 +773,7 @@ pub fn apply_write(
     title: Option<&Value>,
     groups: &[Value],
     videos: &[Value],
+    now: i64,
 ) -> Result<Value, String> {
     let target_video = video(target).ok();
     let content_id = match &target_video {
@@ -749,8 +883,8 @@ pub fn apply_write(
             if video_id.content != content_id {
                 return Err("identity_mismatch".into());
             }
-            let group = write.get("group").map(video).transpose()?;
-            if group
+            let written_group = write.get("group").map(video).transpose()?;
+            if written_group
                 .as_ref()
                 .is_some_and(|group| group.content != content_id)
             {
@@ -760,21 +894,24 @@ pub fn apply_write(
                 kind: Kind::Video,
                 content: content_id.clone(),
                 video: Some(video_id),
-                group: group.clone(),
+                group: written_group.clone(),
                 provider: None,
                 account: None,
             };
             let stored_video = read_matching(videos, &identity)?;
             let mut document = stored_video.clone().unwrap_or_else(|| identity.members());
-            if let Some(group) = &group {
-                if document
-                    .get("group")
-                    .is_some_and(|stored| video(stored).ok().as_ref() != Some(group))
-                {
-                    return Err("identity_mismatch".into());
-                }
+            let stored_group = document.get("group").map(video).transpose()?;
+            if written_group
+                .as_ref()
+                .zip(stored_group.as_ref())
+                .is_some_and(|(written, stored)| written != stored)
+            {
+                return Err("identity_mismatch".into());
+            }
+            if let Some(group) = &written_group {
                 document.insert("group".into(), group.value());
             }
+            let group = written_group.or(stored_group);
             let mut register = document
                 .get("register")
                 .and_then(Value::as_object)
@@ -785,7 +922,7 @@ pub fn apply_write(
                     groups,
                     &Identity {
                         kind: Kind::Group,
-                        content: content_id,
+                        content: content_id.clone(),
                         video: None,
                         group: Some(group.clone()),
                         provider: None,
@@ -799,20 +936,15 @@ pub fn apply_write(
                 stored_title.as_ref().map(|(_, document)| document),
                 group_document.as_ref(),
             );
-            match kind {
-                "progress" => progress(&mut register, write, &at, &covering, false)?,
-                "receipt" | "mark_watched" => progress(&mut register, write, &at, &covering, true)?,
-                "unwatch" => {
-                    let state =
-                        watch::episode_state(&Value::Object(register.clone()), &covering, at.0)?;
-                    let viewing = state["viewing"].as_u64().unwrap_or(0);
-                    register.insert("cleared".into(), json!([viewing, at]));
-                    register.insert(
-                        "progress".into(),
-                        json!({"value": 0, "at": at, "viewing": viewing + 1}),
-                    );
+            if !stale(&register_stamps(&register), &at, now) {
+                match kind {
+                    "progress" => episode_progress(&mut register, write, &at, &covering, now)?,
+                    "receipt" | "mark_watched" => {
+                        episode_mark_watched(&mut register, write, &at, &covering, now)?
+                    }
+                    "unwatch" => episode_unwatch(&mut register, &at, &covering, now)?,
+                    _ => unreachable!(),
                 }
-                _ => unreachable!(),
             }
             if stored_video
                 .as_ref()
