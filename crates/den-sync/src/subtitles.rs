@@ -3,7 +3,7 @@
 //!
 //! Read from `Value`s rather than derived types, as `sources` is, so the web modules carry no visitor per field.
 
-use crate::downloads::canonical;
+use crate::media::canonical;
 use serde_json::{json, Map, Value};
 
 const INVALID: &str = "invalid_request";

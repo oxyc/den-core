@@ -1,15 +1,17 @@
 # den-core
 
-Shared, pure Den client policy. Not an Atlas addon, relay, daemon, or sync worker.
+Shared, pure Den policy. Not an Atlas addon, relay, daemon, or sync worker.
 
 `crates/den-sync` owns wire-v2 merges, logical-clock issuance, explicit action capture, event-to-command
-translation and supersession, provider preflight decisions, capped retry scheduling, and the recovery code's
+translation and supersession, neutral Hearth job/source projections, and the recovery code's
 format, check characters and Argon2id/HKDF derivation (den-spec `wire/recovery-code.md`). Every binding
 calls the same versioned JSON API. Invalid input is an error, never an empty state or an acknowledgement.
 
-Clients retain encryption, SQLite/browser storage, credentials and account binding, provider HTTP, receipts,
-UI, and scheduling. They must recheck account/current intent immediately before HTTP and persist successful
-receipts. Provider APIs have no atomic compare-and-set: the final read/write race is not exactly-once delivery.
+Apple and browser builds contain only provider-neutral job/source operations and genuine playback facts. The
+`hearth` Cargo feature keeps the retired library-v4 queue's provider polling, ranking, racing, reannounce and queue
+cap policy available to Hearth, together with deterministic one-time conversion to Hearth jobs v1. The native and
+Web bindings deliberately omit that feature. Clients retain encryption, SQLite/browser storage, receipts and UI;
+Hearth owns source execution and scheduling after the coordinated cutover.
 
 ## Packages and builds
 

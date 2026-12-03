@@ -11,9 +11,11 @@ const STARTUP_OPS = new Set(STARTUP_OPERATIONS);
 // Stamp issuance is synchronous in shared Clock callers that can run before an awaited command boundary. Keep it in
 // deferred too, where writes use it directly, rather than forcing every caller to know which module is active.
 const SHARED_OPS = new Set(['issue']);
-// The Apple apps' and Hearth's alone: every browser module refuses them (den-sync's `audio-pick` and `apple`).
-const NATIVE_ONLY = new Set(['audio_pick', 'aired_episodes', 'series_state', 'commands', 'retry',
-  'profile_household_audit', 'profile_policy_normalize_legacy']);
+// Native-only Apple operations and Hearth-only provider/download policy are absent from both browser modules.
+const CLIENT_UNAVAILABLE = new Set(['audio_pick', 'aired_episodes', 'series_state', 'commands', 'retry',
+  'profile_household_audit', 'profile_policy_normalize_legacy', 'download_merge', 'download_status',
+  'download_next', 'download_retry', 'download_cancel_safe', 'download_escalate', 'download_prune',
+  'rank_releases']);
 assert.equal(STARTUP_OPS.size, STARTUP_OPERATIONS.length, 'startup operation manifest has no duplicates');
 for (const op of STARTUP_OPERATIONS) assert.equal(isStartupOperation(op), true);
 assert.equal(isStartupOperation('apply_write'), false);
@@ -102,8 +104,8 @@ const coveredStartup = new Set();
 for (const fixture of fixtures) {
   for (const test of fixture.cases) {
     if (test.request.op.startsWith('assistant_') || test.request.op === 'recovery_derive') continue;
-    // Native (and Hearth) only: neither lifecycle module carries them.
-    if (NATIVE_ONLY.has(test.request.op)) {
+    // Native or Hearth only: neither lifecycle module carries them.
+    if (CLIENT_UNAVAILABLE.has(test.request.op)) {
       for (const own of [evaluateStartup, evaluateDeferred]) {
         assert.equal(JSON.parse(own(JSON.stringify(test.request))).error, 'invalid_request', test.name);
       }

@@ -514,8 +514,8 @@ pub fn merge(a: &Value, b: &Value) -> Result<Value, String> {
                 };
                 values.insert(key.clone(), value);
             }
-            if crate::downloads::is_download(row_name) {
-                crate::downloads::clean(&mut values)?;
+            if crate::jobs::is_legacy_download(row_name) {
+                crate::jobs::clean_legacy_download(&mut values)?;
             }
             out.insert("values".into(), Value::Object(values));
         }

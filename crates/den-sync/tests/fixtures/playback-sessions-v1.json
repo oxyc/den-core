@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "cutoverCases": [
+    {
+      "name": "supported native build",
+      "client": "apple-tv", "clientVersion": 1533, "contractVersion": 1, "minimumClientVersion": 1533,
+      "expected": {"decision": "allow"}
+    },
+    {
+      "name": "old native build must update",
+      "client": "apple-tv", "clientVersion": 1532, "contractVersion": 1, "minimumClientVersion": 1533,
+      "displayText": {"en-US": "Update Den to play this title.", "es-UY": "Actualiza Den para reproducir este título."},
+      "interfaceLocale": "es-UY",
+      "expected": {"action": "update_required", "decision": "refuse", "displayText": "Actualiza Den para reproducir este título.", "error": "minimum_client_version", "minimumClientVersion": 1533, "playbackSessions": 1, "v": 1}
+    },
+    {
+      "name": "stale web build reloads",
+      "client": "web", "clientVersion": 410, "contractVersion": 1, "minimumClientVersion": 411,
+      "displayText": {"en-US": "Reload Den to continue."}, "interfaceLocale": "en-US",
+      "expected": {"action": "reload", "decision": "refuse", "displayText": "Reload Den to continue.", "error": "minimum_client_version", "minimumClientVersion": 411, "playbackSessions": 1, "v": 1}
+    },
+    {
+      "name": "old contract is not translated",
+      "client": "web", "clientVersion": 411, "contractVersion": 0, "minimumClientVersion": 411,
+      "displayText": {"en-US": "Reload Den to continue."}, "interfaceLocale": "en-US",
+      "expected": {"action": "reload", "decision": "refuse", "displayText": "Reload Den to continue.", "error": "playback_sessions_unsupported", "minimumClientVersion": 411, "playbackSessions": 1, "v": 1}
+    }
+  ],
+  "authorizationCases": [
+    {
+      "name": "guest starts only the granted LAN delivery",
+      "principal": "guest", "grants": ["close", "deliver_lan", "start"],
+      "operation": "start", "delivery": "lan",
+      "expected": {"decision": "allow", "allowedActions": ["close"]}
+    },
+    {
+      "name": "guest cannot infer remote delivery from start",
+      "principal": "guest", "grants": ["close", "deliver_lan", "start"],
+      "operation": "start", "delivery": "remote",
+      "expected": {"decision": "refuse", "error": "not_allowed"}
+    },
+    {
+      "name": "receiver cannot replace without the grant",
+      "principal": "receiver", "grants": ["close", "deliver_lan", "renew", "select_tracks", "start"],
+      "operation": "replace", "delivery": "lan",
+      "expected": {"decision": "refuse", "error": "not_allowed"}
+    },
+    {
+      "name": "remote member has only the controls granted",
+      "principal": "member", "grants": ["close", "deliver_remote", "renew", "start"],
+      "operation": "start", "delivery": "remote",
+      "stateActions": ["close", "renew", "replace", "select_tracks"],
+      "expected": {"decision": "allow", "allowedActions": ["close", "renew"]}
+    }
+  ],
+  "failureCases": [
+    {
+      "name": "source-local failure offers replacement and timed retry",
+      "target": "session",
+      "interfaceLocale": "en-US",
+      "now": 1796200000000,
+      "failure": {"code": "temporarily_unavailable", "displayText": "TorBox · 37 seeders is still warming up.", "retryAt": 1796200015000, "scope": "source"},
+      "grants": ["close", "replace", "retry"],
+      "expected": {"allowedActions": ["close", "replace"], "retryAllowedAt": 1796200015000, "structuredProvider": false}
+    },
+    {
+      "name": "retry becomes available at the advertised time",
+      "target": "session",
+      "interfaceLocale": "es-UY",
+      "now": 1796200015000,
+      "failure": {"code": "temporarily_unavailable", "displayText": "Esta fuente todavía se está preparando.", "retryAt": 1796200015000, "scope": "source"},
+      "grants": ["close", "replace", "retry"],
+      "expected": {"allowedActions": ["close", "replace", "retry"], "retryAllowedAt": 1796200015000, "structuredProvider": false}
+    },
+    {
+      "name": "session-scoped failure offers session retry but not replacement",
+      "target": "session",
+      "interfaceLocale": "en-US",
+      "now": 1796200015000,
+      "failure": {"code": "failed", "displayText": "Playback stopped before it was ready.", "retryAt": 1796200015000, "scope": "session"},
+      "grants": ["close", "replace", "retry"],
+      "expected": {"allowedActions": ["close", "retry"], "retryAllowedAt": 1796200015000, "structuredProvider": false}
+    },
+    {
+      "name": "service-wide failure cannot be fixed by source replacement",
+      "target": "session",
+      "interfaceLocale": "en-US",
+      "now": 1796200000000,
+      "failure": {"code": "service_unavailable", "displayText": "Playback is temporarily unavailable.", "retryAt": 1796200060000, "scope": "service"},
+      "grants": ["close", "replace", "retry"],
+      "expected": {"allowedActions": ["close"], "retryAllowedAt": 1796200060000, "structuredProvider": false}
+    }
+  ],
+  "operationCases": [
+    {
+      "name": "explicit durable preparation creates one job",
+      "kind": "prepare",
+      "request": {"contentRef": "video-opaque-1", "interfaceLocale": "en-US", "requestId": "request-prepare-1", "selection": {"mode": "explicit", "sourceOptionId": "src_H7sm9wQ2"}, "v": 1},
+      "expected": {"attempt": 1, "created": ["preparation", "job"], "jobId": "job-1", "preparationHandle": "prep-1", "selectionMode": "explicit", "sourceOptionId": "src_H7sm9wQ2"}
+    },
+    {
+      "name": "replayed preparation creates nothing",
+      "kind": "prepare_replay",
+      "original": "explicit durable preparation creates one job",
+      "request": {"contentRef": "video-opaque-1", "interfaceLocale": "en-US", "requestId": "request-prepare-1", "selection": {"mode": "explicit", "sourceOptionId": "src_H7sm9wQ2"}, "v": 1},
+      "expected": {"attempt": 1, "created": [], "jobId": "job-1", "preparationHandle": "prep-1"}
+    },
+    {
+      "name": "retry before retryAt has no effect",
+      "kind": "preparation_retry_too_early",
+      "before": {"attempt": 1, "jobId": "job-1", "preparationHandle": "prep-1", "retryAt": 1796200015000},
+      "request": {"at": 1796200014999, "interfaceLocale": "en-US", "requestId": "request-retry-1", "v": 1},
+      "expected": {"attempt": 1, "created": [], "error": "retry_too_early", "jobId": "job-1", "preparationHandle": "prep-1", "retryAt": 1796200015000}
+    },
+    {
+      "name": "retry reuses the durable job",
+      "kind": "preparation_retry",
+      "before": {"attempt": 1, "jobId": "job-1", "preparationHandle": "prep-1", "retryAt": 1796200015000},
+      "request": {"at": 1796200015000, "interfaceLocale": "en-US", "requestId": "request-retry-2", "v": 1},
+      "expected": {"attempt": 2, "created": [], "jobId": "job-1", "preparationHandle": "prep-1"}
+    },
+    {
+      "name": "replayed retry does not create another attempt",
+      "kind": "preparation_retry_replay",
+      "original": "retry reuses the durable job",
+      "before": {"attempt": 2, "jobId": "job-1", "preparationHandle": "prep-1"},
+      "request": {"at": 1796200015000, "interfaceLocale": "en-US", "requestId": "request-retry-2", "v": 1},
+      "expected": {"attempt": 2, "created": [], "jobId": "job-1", "preparationHandle": "prep-1"}
+    },
+    {
+      "name": "start adopts the exact durable preparation",
+      "kind": "start_from_preparation",
+      "request": {"continuityId": "binge-1", "delivery": "remote", "interfaceLocale": "en-US", "preparationHandle": "prep-1", "requestId": "request-start-1", "v": 1},
+      "before": {"jobId": "job-1", "owners": ["preparation:prep-1"], "preparationHandle": "prep-1"},
+      "expected": {"created": ["session", "receipt"], "continuityId": "binge-1", "jobId": "job-1", "owners": ["preparation:prep-1", "session:session-1"], "preparationHandle": "prep-1", "receiptId": "receipt-1", "sessionId": "session-1"}
+    },
+    {
+      "name": "automatic immediate start uses durable preparation ownership",
+      "kind": "immediate_start",
+      "request": {"contentRef": "video-opaque-2", "continuityId": "binge-2", "delivery": "lan", "interfaceLocale": "en-US", "requestId": "request-start-2", "selection": {"mode": "automatic"}, "v": 1},
+      "expected": {"created": ["preparation", "job", "session", "receipt"], "continuityId": "binge-2", "jobId": "job-2", "owners": ["session:session-2"], "preparationHandle": "prep-2", "receiptId": "receipt-2", "selectionMode": "automatic", "sessionId": "session-2"}
+    },
+    {
+      "name": "replayed immediate start creates no duplicate",
+      "kind": "start_replay",
+      "original": "automatic immediate start uses durable preparation ownership",
+      "request": {"contentRef": "video-opaque-2", "continuityId": "binge-2", "delivery": "lan", "interfaceLocale": "en-US", "requestId": "request-start-2", "selection": {"mode": "automatic"}, "v": 1},
+      "expected": {"created": [], "continuityId": "binge-2", "jobId": "job-2", "owners": ["session:session-2"], "preparationHandle": "prep-2", "receiptId": "receipt-2", "sessionId": "session-2"}
+    },
+    {
+      "name": "failed active session retry preserves the session and job",
+      "kind": "session_retry",
+      "now": 1796200015000,
+      "before": {
+        "allowedActions": ["close", "retry"], "attempt": 1, "availability": "failed", "continuityId": "binge-2",
+        "failure": {"code": "failed", "displayText": "Playback stopped before it was ready.", "retryAt": 1796200015000, "scope": "session"},
+        "jobId": "job-2", "preparationHandle": "prep-2", "receiptId": "receipt-2", "sessionId": "session-2",
+        "tracks": {"audio": [], "selection": {"audio": {"active": null, "fallback": false, "requested": "automatic"}, "subtitle": {"active": null, "fallback": false, "requested": "off"}}, "subtitles": []}
+      },
+      "request": {"interfaceLocale": "en-US", "requestId": "request-session-retry-1", "v": 1},
+      "expected": {
+        "allowedActions": ["close"], "attempt": 2, "availability": "preparing", "continuityId": "binge-2", "created": [],
+        "jobId": "job-2", "preparationHandle": "prep-2", "receiptId": "receipt-2", "sessionId": "session-2",
+        "tracks": {"audio": [], "selection": {"audio": {"active": null, "fallback": false, "requested": "automatic"}, "subtitle": {"active": null, "fallback": false, "requested": "off"}}, "subtitles": []}
+      }
+    },
+    {
+      "name": "replayed active session retry does not advance another attempt",
+      "kind": "session_retry_replay",
+      "original": "failed active session retry preserves the session and job",
+      "before": {
+        "allowedActions": ["close"], "attempt": 2, "availability": "preparing", "continuityId": "binge-2",
+        "jobId": "job-2", "preparationHandle": "prep-2", "receiptId": "receipt-2", "sessionId": "session-2",
+        "tracks": {"audio": [], "selection": {"audio": {"active": null, "fallback": false, "requested": "automatic"}, "subtitle": {"active": null, "fallback": false, "requested": "off"}}, "subtitles": []}
+      },
+      "request": {"interfaceLocale": "en-US", "requestId": "request-session-retry-1", "v": 1},
+      "expected": {
+        "allowedActions": ["close"], "attempt": 2, "availability": "preparing", "continuityId": "binge-2", "created": [],
+        "jobId": "job-2", "preparationHandle": "prep-2", "receiptId": "receipt-2", "sessionId": "session-2",
+        "tracks": {"audio": [], "selection": {"audio": {"active": null, "fallback": false, "requested": "automatic"}, "subtitle": {"active": null, "fallback": false, "requested": "off"}}, "subtitles": []}
+      }
+    },
+    {
+      "name": "renewal changes URLs and preserves identity and tracks",
+      "kind": "renew",
+      "before": {
+        "continuityId": "binge-2", "jobId": "job-2", "preparationHandle": "prep-2", "receiptId": "receipt-2", "sessionId": "session-2",
+        "delivery": {"expiresAt": 1796200300000, "kind": "lan", "url": "https://media.invalid/m/old"},
+        "tracks": {
+          "audio": [{"handle": "audio-en", "label": "English", "language": "en"}],
+          "selection": {"audio": {"active": "audio-en", "fallback": false, "requested": "audio-en"}, "subtitle": {"active": "sub-es", "fallback": false, "requested": "sub-es"}},
+          "subtitles": [{"delivery": {"expiresAt": 1796200300000, "format": "vtt", "kind": "sidecar", "url": "https://media.invalid/s/old"}, "handle": "sub-es", "label": "Español", "language": "es"}]
+        }
+      },
+      "after": {
+        "continuityId": "binge-2", "jobId": "job-2", "preparationHandle": "prep-2", "receiptId": "receipt-2", "sessionId": "session-2",
+        "delivery": {"expiresAt": 1796200600000, "kind": "lan", "url": "https://media.invalid/m/new"},
+        "tracks": {
+          "audio": [{"handle": "audio-en", "label": "English", "language": "en"}],
+          "selection": {"audio": {"active": "audio-en", "fallback": false, "requested": "audio-en"}, "subtitle": {"active": "sub-es", "fallback": false, "requested": "sub-es"}},
+          "subtitles": [{"delivery": {"expiresAt": 1796200600000, "format": "vtt", "kind": "sidecar", "url": "https://media.invalid/s/new"}, "handle": "sub-es", "label": "Español", "language": "es"}]
+        }
+      },
+      "expected": {
+        "changed": ["delivery.expiresAt", "delivery.url", "tracks.subtitles.0.delivery.expiresAt", "tracks.subtitles.0.delivery.url"],
+        "stable": ["sessionId", "preparationHandle", "jobId", "continuityId", "receiptId", "tracks.audio", "tracks.selection", "tracks.subtitles.0.delivery.kind", "tracks.subtitles.0.delivery.format", "tracks.subtitles.0.handle", "tracks.subtitles.0.label", "tracks.subtitles.0.language"]
+      }
+    },
+    {
+      "name": "replacement keeps session intent and exposes subtitle fallback",
+      "kind": "replace",
+      "before": {
+        "continuityId": "binge-2", "jobId": "job-2", "preparationHandle": "prep-2", "receiptId": "receipt-2", "sessionId": "session-2",
+        "tracks": {
+          "audio": [{"handle": "audio-en", "label": "English", "language": "en"}],
+          "selection": {"audio": {"active": "audio-en", "fallback": false, "requested": "audio-en"}, "subtitle": {"active": "sub-es", "fallback": false, "requested": "sub-es"}},
+          "subtitles": [{"delivery": {"expiresAt": 1796200600000, "format": "vtt", "kind": "sidecar", "url": "https://media.invalid/s/new"}, "handle": "sub-es", "label": "Español", "language": "es"}]
+        }
+      },
+      "after": {
+        "continuityId": "binge-2", "jobId": "job-3", "preparationHandle": "prep-3", "receiptId": "receipt-2", "sessionId": "session-2",
+        "tracks": {
+          "audio": [{"handle": "audio-en", "label": "English", "language": "en"}],
+          "selection": {"audio": {"active": "audio-en", "fallback": false, "requested": "audio-en"}, "subtitle": {"active": "sub-en", "fallback": true, "requested": "sub-es"}},
+          "subtitles": [{"delivery": {"kind": "embedded"}, "handle": "sub-en", "label": "English", "language": "en"}]
+        }
+      },
+      "request": {"delivery": "lan", "interfaceLocale": "en-US", "requestId": "request-replace-1", "selection": {"mode": "explicit", "sourceOptionId": "src_R4kP3"}, "v": 1},
+      "expected": {"changed": ["preparationHandle", "jobId", "tracks.selection.subtitle.active", "tracks.selection.subtitle.fallback", "tracks.subtitles"], "stable": ["sessionId", "continuityId", "receiptId", "tracks.audio", "tracks.selection.audio", "tracks.selection.subtitle.requested"]}
+    },
+    {
+      "name": "next episode keeps only binge continuity",
+      "kind": "next_episode",
+      "before": {"continuityId": "binge-2", "receiptId": "receipt-2", "sessionId": "session-2"},
+      "after": {"continuityId": "binge-2", "receiptId": "receipt-3", "sessionId": "session-3"},
+      "expected": {"changed": ["sessionId", "receiptId"], "stable": ["continuityId"]}
+    },
+    {
+      "name": "closing a durable preparation preserves its session owner",
+      "kind": "close_preparation_shared",
+      "before": {"owners": ["preparation:prep-1", "session:session-1"], "preparationHandle": "prep-1", "sessionId": "session-1"},
+      "request": {"requestId": "request-close-preparation-1", "v": 1},
+      "expected": {"closed": true, "created": [], "owners": ["session:session-1"], "preparationHandle": "prep-1"}
+    },
+    {
+      "name": "replayed durable preparation close is idempotent",
+      "kind": "close_preparation_replay",
+      "original": "closing a durable preparation preserves its session owner",
+      "before": {"owners": ["session:session-1"], "preparationHandle": "prep-1", "sessionId": "session-1"},
+      "request": {"requestId": "request-close-preparation-1", "v": 1},
+      "expected": {"closed": true, "created": [], "owners": ["session:session-1"], "preparationHandle": "prep-1"}
+    },
+    {
+      "name": "closing a shared session preserves the durable preparation owner",
+      "kind": "close_session_shared",
+      "before": {"owners": ["preparation:prep-1", "session:session-1"], "preparationHandle": "prep-1", "sessionId": "session-1"},
+      "request": {"requestId": "request-close-session-shared-1", "v": 1},
+      "expected": {"closed": true, "created": [], "owners": ["preparation:prep-1"], "sessionId": "session-1"}
+    },
+    {
+      "name": "close releases immediate session ownership",
+      "kind": "close",
+      "before": {"owners": ["session:session-2"], "sessionId": "session-2"},
+      "request": {"requestId": "request-close-1", "v": 1},
+      "expected": {"closed": true, "created": [], "owners": [], "sessionId": "session-2"}
+    },
+    {
+      "name": "replayed close is idempotent",
+      "kind": "close_replay",
+      "original": "close releases immediate session ownership",
+      "before": {"owners": [], "sessionId": "session-2"},
+      "request": {"requestId": "request-close-1", "v": 1},
+      "expected": {"closed": true, "created": [], "owners": [], "sessionId": "session-2"}
+    }
+  ],
+  "trackCases": [
+    {
+      "name": "sidecar delivery stays separate from its logical handle",
+      "interfaceLocale": "es-UY",
+      "track": {"delivery": {"expiresAt": 1796200300000, "format": "vtt", "kind": "sidecar", "url": "https://media.invalid/s/es"}, "handle": "sub-es", "label": "Español", "language": "es"},
+      "expected": {"controlIdentity": "sub-es", "displayText": "Español", "urlIsIdentity": false}
+    },
+    {
+      "name": "localized labels do not change control identity",
+      "interfaceLocale": "en-US",
+      "track": {"delivery": {"kind": "embedded"}, "handle": "sub-es", "label": "Spanish", "language": "es"},
+      "expected": {"controlIdentity": "sub-es", "displayText": "Spanish", "urlIsIdentity": false}
+    }
+  ]
+}

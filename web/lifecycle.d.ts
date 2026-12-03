@@ -16,7 +16,6 @@ export const STARTUP_OPERATIONS: readonly [
   'profile_policy_allows',
   'kid_title_approvals_validate',
   'title_state',
-  'download_status',
 ];
 
 export function isStartupOperation(op: string): boolean;

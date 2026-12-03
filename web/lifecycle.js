@@ -19,7 +19,6 @@ export const STARTUP_OPERATIONS = Object.freeze([
   'kid_title_approvals_validate',
   'title_state',
   'new_episodes',
-  'download_status',
 ]);
 
 const startup = new Set(STARTUP_OPERATIONS);
