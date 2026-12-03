@@ -9,7 +9,7 @@ publish.workspace = true
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
-den-sync = { path = "../../crates/den-sync", default-features = false, features = ["recovery-kdf", "recovery-code", "tracker-delivery", "profile-admin", "library-columns", "audio-pick", "apple"] }
+den-sync = { path = "../../crates/den-sync", default-features = false, features = ["recovery-kdf", "recovery-code", "tracker-delivery", "profile-admin", "library-columns", "audio-pick", "apple", "identity-v1", "identity-v1-library"] }
 uniffi = "0.33"
 
 [dev-dependencies]
