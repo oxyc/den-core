@@ -33,6 +33,31 @@ fn neutral_job_records_pass_the_spec_vectors() {
 }
 
 #[test]
+fn neutral_job_records_reject_unknown_states_without_changing_v1_actions() {
+    for (state, actions) in [
+        ("queued", json!(["cancel"])),
+        ("wanted", json!(["cancel"])),
+        ("active", json!(["cancel"])),
+        ("failed", json!(["retry", "cancel"])),
+        ("completed", json!([])),
+        ("cancelled", json!([])),
+    ] {
+        let records = json!({"requests":[], "references":[], "jobs":[{
+            "jobId":"job-a", "target":{"kind":"film", "ref":"content-a"},
+            "state":state, "attempt":1, "actions":actions, "createdAt":1, "updatedAt":1
+        }]});
+        assert_eq!(jobs_project(&records).unwrap(), records, "{state}");
+    }
+
+    let unknown = json!({"requests":[], "references":[], "jobs":[{
+        "jobId":"job-a", "target":{"kind":"film", "ref":"content-a"},
+        "state":"future_state", "attempt":1, "actions":["invalid"],
+        "createdAt":1, "updatedAt":1
+    }]});
+    assert_eq!(jobs_project(&unknown), Err("invalid_hearth_jobs".into()));
+}
+
+#[test]
 fn source_projection_passes_the_spec_vectors_and_keeps_only_neutral_control() {
     let vectors = source_vectors();
     for case in vectors["cases"].as_array().unwrap() {
@@ -130,4 +155,60 @@ fn playback_failures_use_only_neutral_scope_actions_and_retry_time() {
             case["name"]
         );
     }
+}
+
+fn failure_input(code: &str, scope: &str) -> Value {
+    json!({
+        "target":"session",
+        "interfaceLocale":"en-US",
+        "now":20,
+        "failure":{
+            "code":code,
+            "displayText":"Playback failed.",
+            "retryAt":10,
+            "scope":scope
+        },
+        "grants":["close", "replace", "retry"]
+    })
+}
+
+#[test]
+fn unknown_playback_failure_code_is_treated_as_failed() {
+    let expected =
+        playback_failure_controls(failure_input("failed", "source").as_object().unwrap()).unwrap();
+    assert_eq!(
+        playback_failure_controls(
+            failure_input("future_failure", "source")
+                .as_object()
+                .unwrap()
+        )
+        .unwrap(),
+        expected
+    );
+}
+
+#[test]
+fn unknown_playback_failure_scope_degrades_to_close_only() {
+    assert_eq!(
+        playback_failure_controls(failure_input("failed", "future_scope").as_object().unwrap())
+            .unwrap(),
+        json!({
+            "allowedActions":["close"],
+            "retryAllowedAt":null,
+            "structuredProvider":false
+        })
+    );
+}
+
+#[test]
+fn known_playback_failure_controls_remain_scope_and_time_based() {
+    let input = failure_input("temporarily_unavailable", "source");
+    assert_eq!(
+        playback_failure_controls(input.as_object().unwrap()).unwrap(),
+        json!({
+            "allowedActions":["close", "replace", "retry"],
+            "retryAllowedAt":10,
+            "structuredProvider":false
+        })
+    );
 }

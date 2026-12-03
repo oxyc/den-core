@@ -48,28 +48,16 @@ pub fn failure_controls(input: &Map<String, Value>) -> Result<Value, String> {
         .get("failure")
         .and_then(Value::as_object)
         .ok_or(INVALID)?;
-    if text(failure.get("code"))
-        .filter(|code| {
-            matches!(
-                *code,
-                "not_found"
-                    | "not_allowed"
-                    | "temporarily_unavailable"
-                    | "expired"
-                    | "service_unavailable"
-                    | "failed"
-            )
-        })
-        .is_none()
-    {
+    // Unknown codes have the same neutral control behavior as `failed`; clients never parse provider detail.
+    if text(failure.get("code")).is_none() {
         return Err(INVALID.into());
     }
-    let scope = text(failure.get("scope"))
-        .filter(|scope| matches!(*scope, "source" | "session" | "service"));
+    let scope = text(failure.get("scope"));
     if scope.is_none() || text(failure.get("displayText")).is_none() {
         return Err(INVALID.into());
     }
     let scope = scope.unwrap();
+    let known_scope = matches!(scope, "source" | "session" | "service");
     let retry_at = failure
         .get("retryAt")
         .map(|value| timestamp(Some(value)).ok_or(INVALID))
@@ -82,12 +70,12 @@ pub fn failure_controls(input: &Map<String, Value>) -> Result<Value, String> {
     if target == "session" && scope == "source" && grants.contains(&"replace") {
         actions.push("replace");
     }
-    if grants.contains(&"retry") && retry_at.is_none_or(|at| now >= at) {
+    if known_scope && grants.contains(&"retry") && retry_at.is_none_or(|at| now >= at) {
         actions.push("retry");
     }
     Ok(json!({
         "allowedActions":actions,
-        "retryAllowedAt":retry_at,
+        "retryAllowedAt":known_scope.then_some(retry_at).flatten(),
         "structuredProvider":false,
     }))
 }

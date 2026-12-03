@@ -107,12 +107,12 @@ fn reference(value: &Value) -> Result<(), String> {
     Ok(())
 }
 
-fn actions(state: &str) -> &'static [&'static str] {
+fn actions(state: &str) -> Option<&'static [&'static str]> {
     match state {
-        "queued" | "wanted" | "active" => &["cancel"],
-        "failed" => &["retry", "cancel"],
-        "completed" | "cancelled" => &[],
-        _ => &["invalid"],
+        "queued" | "wanted" | "active" => Some(&["cancel"]),
+        "failed" => Some(&["retry", "cancel"]),
+        "completed" | "cancelled" => Some(&[]),
+        _ => None,
     }
 }
 
@@ -131,12 +131,13 @@ pub(crate) fn validate_job(value: &Value) -> Result<(), String> {
         &["progress"],
     )?;
     let state = record["state"].as_str().ok_or(INVALID)?;
+    let expected_actions = actions(state).ok_or(INVALID)?;
     let actual = record["actions"].as_array().ok_or(INVALID)?;
     if !opaque(record.get("jobId"))
-        || actual.len() != actions(state).len()
+        || actual.len() != expected_actions.len()
         || !actual
             .iter()
-            .zip(actions(state))
+            .zip(expected_actions)
             .all(|(actual, expected)| actual.as_str() == Some(expected))
         || record["attempt"]
             .as_u64()
