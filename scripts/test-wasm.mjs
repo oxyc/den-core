@@ -15,22 +15,24 @@ const fixtures = ['policy-v1.json', 'policy-v4.json', 'profiles-v1.json'].map(na
 // Optional operations run in their own modules, and every module refuses operations outside its capability.
 const assistant = (request) => typeof request.op === 'string' && request.op.startsWith('assistant_');
 const recovery = (request) => request.op === 'recovery_derive';
-// `audio_pick` is the native binding's and Hearth's alone (a browser's Remux picks for it), and the `apple` ops only the
-// Apple apps call: every web module refuses them.
-const NATIVE_ONLY = new Set(['audio_pick', 'aired_episodes', 'series_state', 'commands', 'retry',
-  'profile_household_audit', 'profile_policy_normalize_legacy']);
-const nativeOnly = (request) => NATIVE_ONLY.has(request.op);
+// `audio_pick` and the `apple` ops are native-only. Provider execution and legacy download-queue policy are Hearth-only.
+// Every web module refuses both groups while retaining the neutral job/source/control operations.
+const CLIENT_UNAVAILABLE = new Set(['audio_pick', 'aired_episodes', 'series_state', 'commands', 'retry',
+  'profile_household_audit', 'profile_policy_normalize_legacy', 'download_merge', 'download_status',
+  'download_next', 'download_retry', 'download_cancel_safe', 'download_escalate', 'download_prune',
+  'rank_releases']);
+const clientUnavailable = (request) => CLIENT_UNAVAILABLE.has(request.op);
 let count = 0;
 let assistantCount = 0;
 let recoveryCount = 0;
-let nativeOnlyCount = 0;
+let clientUnavailableCount = 0;
 for (const fixture of fixtures) {
   for (const test of fixture.cases) {
-    if (nativeOnly(test.request)) {
+    if (clientUnavailable(test.request)) {
       for (const own of [evaluate, evaluateAssistant, evaluateRecovery]) {
         assert.equal(JSON.parse(own(JSON.stringify(test.request))).error, 'invalid_request', test.name);
       }
-      nativeOnlyCount++;
+      clientUnavailableCount++;
       continue;
     }
     const own = assistant(test.request)
@@ -125,7 +127,7 @@ assert.deepEqual(JSON.parse(evaluate(deepWire)), {version: 1, error: 'invalid_re
 count++;
 assert.ok(assistantCount > 0);
 assert.ok(recoveryCount > 0);
-assert.ok(nativeOnlyCount > 0);
+assert.ok(clientUnavailableCount > 0);
 console.log(`PASS: ${count} shared contract cases through real WASM (${assistantCount} assistant, ${recoveryCount} recovery)`);
 
 // Every Worker that loads a module compiles its own copy, and in WebKit the machine code is most of what a copy
