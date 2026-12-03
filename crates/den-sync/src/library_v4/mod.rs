@@ -70,6 +70,12 @@ pub fn into_readable(value: Value) -> Result<Map<String, Value>, String> {
 
 /// `doc_merge` (§6, §9): two versions of one document.
 pub fn doc_merge(a: &Value, b: &Value) -> Result<Value, String> {
+    #[cfg(feature = "identity-v1-library")]
+    if a.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT)
+        || b.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT)
+    {
+        return crate::identity_v1::doc_merge(a, b);
+    }
     let (ia, a) = checked(a)?;
     let (ib, b) = checked(b)?;
     if ia != ib {
@@ -103,6 +109,21 @@ pub fn decode(plaintext: &[u8], expected: Option<&str>) -> Value {
     };
     if codec::depth(&value) > codec::MAX_DEPTH {
         return unreadable("depth");
+    }
+    #[cfg(feature = "identity-v1-library")]
+    if row.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT) {
+        let (identity, document) = match crate::identity_v1::checked(&value) {
+            Ok(checked) => checked,
+            Err(_) => return unreadable("identity"),
+        };
+        let name = match identity.name() {
+            Ok(name) => name,
+            Err(_) => return unreadable("identity"),
+        };
+        if expected.is_some_and(|expected| expected != name) {
+            return unreadable("identity");
+        }
+        return json!({"status": "document", "name": name, "document": document, "dropped": []});
     }
     let kind = row.get("kind").and_then(Value::as_str);
     if kind.and_then(Kind::parse).is_none() {
@@ -166,7 +187,17 @@ pub enum Encoded {
 
 /// `encode`, the plaintext as bytes.
 pub fn encoded(document: &Value, write: bool) -> Result<Encoded, String> {
-    let (identity, _) = checked(document)?;
+    #[cfg(feature = "identity-v1-library")]
+    let name = if document.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT)
+    {
+        let (identity, _) = crate::identity_v1::checked(document)?;
+        identity.name()?
+    } else {
+        let (identity, _) = checked(document)?;
+        identity.name()
+    };
+    #[cfg(not(feature = "identity-v1-library"))]
+    let name = checked(document)?.0.name();
     let cap = if write {
         codec::WRITE_CAP
     } else {
@@ -185,12 +216,12 @@ pub fn encoded(document: &Value, write: bool) -> Result<Encoded, String> {
             json!({"too_large": true, "reason": "sealed", "sealed": sealed, "cap": cap}),
         ));
     }
-    let back = decode(&plaintext, Some(&identity.name()));
+    let back = decode(&plaintext, Some(&name));
     if back["status"] != "document" || !jcs::same(&back["document"], document) {
-        return Err(format!("self_check:{}", identity.name()));
+        return Err(format!("self_check:{name}"));
     }
     Ok(Encoded::Plaintext {
-        name: identity.name(),
+        name,
         plaintext,
         sealed,
     })
@@ -223,6 +254,10 @@ pub fn compaction_guard(unreadable: u64, rows: u64) -> Value {
 
 /// `doc_name` (§3): the name a document's identity spells.
 pub fn name(document: &Value) -> Result<String, String> {
+    #[cfg(feature = "identity-v1-library")]
+    if document.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT) {
+        return crate::identity_v1::name(document);
+    }
     Ok(identity(document.as_object().ok_or("invalid_document")?)?.name())
 }
 

@@ -8,6 +8,8 @@ mod delivery;
 mod downloads;
 mod episodes;
 mod events;
+#[cfg(feature = "identity-v1")]
+mod identity_v1;
 mod index;
 mod library_v4;
 mod new_episodes;

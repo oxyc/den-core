@@ -241,6 +241,57 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
         )),
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
         "doc_merge" => library_v4::doc_merge(&value(&mut fields, "a")?, &value(&mut fields, "b")?),
+        #[cfg(feature = "identity-v1")]
+        #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
+        "identity_key_v1" => {
+            let kind = text(&mut fields, "kind")?;
+            let identity = value(&mut fields, "identity")?;
+            Ok(json!(match kind.as_str() {
+                "content" => identity_v1::content(&identity)?.key()?,
+                "video" => identity_v1::video(&identity)?.key("v1")?,
+                "group" => identity_v1::video(&identity)?.key("g1")?,
+                _ => return Err("invalid_identity_kind".into()),
+            }))
+        }
+        #[cfg(feature = "identity-v1-library")]
+        #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
+        "video_state_v1" => {
+            let title = optional::<Value>(&mut fields, "title")?;
+            let group = optional::<Value>(&mut fields, "group")?;
+            identity_v1::video_state(
+                title.as_ref(),
+                group.as_ref(),
+                &value(&mut fields, "video")?,
+                take(&mut fields, "now")?,
+            )
+        }
+        #[cfg(feature = "identity-v1-library")]
+        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        "identity_migrate_v1" => identity_v1::migrate(&vector(&mut fields, "documents")?),
+        #[cfg(feature = "identity-v1-library")]
+        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        "identity_migrate_approvals_v1" => {
+            identity_v1::migrate_approvals(&value(&mut fields, "document")?)
+        }
+        #[cfg(feature = "identity-v1-library")]
+        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        "tracker_identity_v1" => identity_v1::tracker(
+            &value(&mut fields, "primary")?,
+            &default_vector(&mut fields, "external")?,
+            &default_vector(&mut fields, "supported")?,
+        ),
+        #[cfg(feature = "identity-v1-library")]
+        #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
+        "identity_wire_gate_v1" => Ok(identity_v1::wire_gate(
+            take(&mut fields, "client")?,
+            take(&mut fields, "minimum")?,
+        )),
+        #[cfg(feature = "identity-v1-library")]
+        #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
+        "playback_receipt_apply_v1" => identity_v1::apply_receipt(
+            &value(&mut fields, "receipt")?,
+            &text(&mut fields, "device")?,
+        ),
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
         "profiles_validate" => profiles::validate_input(
             &value(&mut fields, "document")?,
@@ -344,11 +395,36 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "apply_write" => {
             let title = optional::<Value>(&mut fields, "title")?;
+            let write = value(&mut fields, "write")?;
+            let target = value(&mut fields, "target")?;
+            let minimum = optional::<u64>(&mut fields, "minimum")?;
+            let namespaced = target.get("namespace").is_some() || target.get("content").is_some();
+            if minimum.is_some_and(|minimum| minimum >= 6) && !namespaced {
+                return Err("upgrade_required".into());
+            }
+            #[cfg(feature = "identity-v1-library")]
+            if namespaced {
+                if minimum.is_some_and(|minimum| minimum < identity_v1::WIRE_MINIMUM) {
+                    return Err("identity_cutover_required".into());
+                }
+                return identity_v1::apply_write(
+                    &write,
+                    &target,
+                    title.as_ref(),
+                    &default_vector(&mut fields, "groups")?,
+                    &default_vector(&mut fields, "videos")?,
+                    take(&mut fields, "now")?,
+                );
+            }
+            #[cfg(not(feature = "identity-v1-library"))]
+            if namespaced {
+                return Err("upgrade_required".into());
+            }
             let seasons = default_vector(&mut fields, "seasons")?;
             let receipts = default_vector(&mut fields, "receipts")?;
             library_v4::write::apply_write(
-                &value(&mut fields, "write")?,
-                &value(&mut fields, "target")?,
+                &write,
+                &target,
                 title.as_ref(),
                 &seasons,
                 &receipts,
