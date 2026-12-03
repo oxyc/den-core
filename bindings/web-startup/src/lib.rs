@@ -6,6 +6,22 @@ pub fn evaluate_startup(request: &str) -> String {
     den_sync::evaluate_startup(request)
 }
 
+#[cfg(test)]
+mod tests {
+    use super::evaluate_startup;
+
+    #[test]
+    fn namespaced_identity_crosses_the_web_binding_unchanged() {
+        let response = evaluate_startup(
+            r#"{"op":"identity_key_v1","kind":"content","identity":{"namespace":"addon:11111111111111111111111111111111","type":"movie","id":"local-7"}}"#,
+        );
+        assert_eq!(
+            response,
+            r#"{"ok":"c1:eyJpZCI6ImxvY2FsLTciLCJuYW1lc3BhY2UiOiJhZGRvbjoxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMSIsInR5cGUiOiJtb3ZpZSJ9","version":1}"#
+        );
+    }
+}
+
 /// The library's documents held once in this module, and whole-library lists answered from them. Transport only: the
 /// lists are den-core's (`LibraryColumns`). A refusal throws an `Error` whose message is den-core's code.
 #[wasm_bindgen]

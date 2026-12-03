@@ -70,6 +70,7 @@ pub fn into_readable(value: Value) -> Result<Map<String, Value>, String> {
 
 /// `doc_merge` (§6, §9): two versions of one document.
 pub fn doc_merge(a: &Value, b: &Value) -> Result<Value, String> {
+    #[cfg(feature = "identity-v1")]
     if a.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT)
         || b.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT)
     {
@@ -109,6 +110,7 @@ pub fn decode(plaintext: &[u8], expected: Option<&str>) -> Value {
     if codec::depth(&value) > codec::MAX_DEPTH {
         return unreadable("depth");
     }
+    #[cfg(feature = "identity-v1")]
     if row.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT) {
         let (identity, document) = match crate::identity_v1::checked(&value) {
             Ok(checked) => checked,
@@ -185,6 +187,7 @@ pub enum Encoded {
 
 /// `encode`, the plaintext as bytes.
 pub fn encoded(document: &Value, write: bool) -> Result<Encoded, String> {
+    #[cfg(feature = "identity-v1")]
     let name = if document.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT)
     {
         let (identity, _) = crate::identity_v1::checked(document)?;
@@ -193,6 +196,8 @@ pub fn encoded(document: &Value, write: bool) -> Result<Encoded, String> {
         let (identity, _) = checked(document)?;
         identity.name()
     };
+    #[cfg(not(feature = "identity-v1"))]
+    let name = checked(document)?.0.name();
     let cap = if write {
         codec::WRITE_CAP
     } else {
@@ -249,6 +254,7 @@ pub fn compaction_guard(unreadable: u64, rows: u64) -> Value {
 
 /// `doc_name` (§3): the name a document's identity spells.
 pub fn name(document: &Value) -> Result<String, String> {
+    #[cfg(feature = "identity-v1")]
     if document.get("format").and_then(Value::as_u64) == Some(crate::identity_v1::FORMAT) {
         return crate::identity_v1::name(document);
     }

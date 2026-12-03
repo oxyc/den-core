@@ -1366,6 +1366,7 @@ fn title_key(value: &str) -> bool {
     id.parse::<u32>().is_ok_and(|id| id > 0)
 }
 
+#[cfg(feature = "identity-v1")]
 fn content_key(value: &str) -> bool {
     let Some(encoded) = value.strip_prefix("c1:") else {
         return false;
@@ -1437,7 +1438,16 @@ pub fn approvals_validate(
     for (key, entry) in approvals {
         let valid_key = match version {
             (Some(4), Some(1)) => title_key(key),
-            (Some(6), Some(2)) => content_key(key),
+            (Some(6), Some(2)) => {
+                #[cfg(feature = "identity-v1")]
+                {
+                    content_key(key)
+                }
+                #[cfg(not(feature = "identity-v1"))]
+                {
+                    false
+                }
+            }
             _ => false,
         };
         if !valid_key {
