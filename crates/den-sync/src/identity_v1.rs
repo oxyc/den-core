@@ -7,7 +7,6 @@
 use crate::library_v4::{self, doc, jcs, merge};
 use crate::watch;
 use crate::wire::{stamp, Stamp};
-use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,17 +15,14 @@ pub const FORMAT: u64 = 6;
 pub const IDENTITY_VERSION: u64 = 1;
 pub const WIRE_MINIMUM: u64 = 6;
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContentIdentity {
     pub namespace: String,
-    #[serde(rename = "type")]
     pub media_type: String,
     pub id: String,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct VideoIdentity {
     pub content: ContentIdentity,
     pub id: String,
@@ -46,6 +42,10 @@ fn lower_hex_32(value: &str) -> bool {
 }
 
 impl ContentIdentity {
+    fn value(&self) -> Value {
+        json!({"namespace": self.namespace, "type": self.media_type, "id": self.id})
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         if !bounded(&self.namespace, 64)
             || !bounded(&self.media_type, 64)
@@ -77,12 +77,16 @@ impl ContentIdentity {
         self.validate()?;
         Ok(format!(
             "c1:{}",
-            library_v4::codec::base64(&jcs::jcs(&json!(self)))
+            library_v4::codec::base64(&jcs::jcs(&self.value()))
         ))
     }
 }
 
 impl VideoIdentity {
+    fn value(&self) -> Value {
+        json!({"content": self.content.value(), "id": self.id})
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         self.content.validate()?;
         if !bounded(&self.id, 512) {
@@ -95,21 +99,55 @@ impl VideoIdentity {
         self.validate()?;
         Ok(format!(
             "{prefix}:{}",
-            library_v4::codec::base64(&jcs::jcs(&json!(self)))
+            library_v4::codec::base64(&jcs::jcs(&self.value()))
         ))
     }
 }
 
 pub fn content(value: &Value) -> Result<ContentIdentity, String> {
-    let identity: ContentIdentity =
-        serde_json::from_value(value.clone()).map_err(|_| "invalid_content_identity")?;
+    let object = value.as_object().ok_or("invalid_content_identity")?;
+    if object.len() != 3 {
+        return Err("invalid_content_identity".into());
+    }
+    let identity = ContentIdentity {
+        namespace: object
+            .get("namespace")
+            .unwrap_or(&Value::Null)
+            .as_str()
+            .ok_or("invalid_content_identity")?
+            .into(),
+        media_type: object
+            .get("type")
+            .unwrap_or(&Value::Null)
+            .as_str()
+            .ok_or("invalid_content_identity")?
+            .into(),
+        id: object
+            .get("id")
+            .unwrap_or(&Value::Null)
+            .as_str()
+            .ok_or("invalid_content_identity")?
+            .into(),
+    };
     identity.validate()?;
     Ok(identity)
 }
 
 pub fn video(value: &Value) -> Result<VideoIdentity, String> {
-    let identity: VideoIdentity =
-        serde_json::from_value(value.clone()).map_err(|_| "invalid_video_identity")?;
+    let object = value.as_object().ok_or("invalid_video_identity")?;
+    if object.len() != 2 {
+        return Err("invalid_video_identity".into());
+    }
+    let identity = VideoIdentity {
+        content: content(object.get("content").unwrap_or(&Value::Null))
+            .map_err(|_| "invalid_video_identity")?,
+        id: object
+            .get("id")
+            .unwrap_or(&Value::Null)
+            .as_str()
+            .ok_or("invalid_video_identity")?
+            .into(),
+    };
     identity.validate()?;
     Ok(identity)
 }
@@ -173,23 +211,35 @@ impl Identity {
         ]);
         match self.kind {
             Kind::Title => {
-                out.insert("content".into(), json!(self.content));
+                out.insert("content".into(), self.content.value());
             }
             Kind::Group => {
-                out.insert("group".into(), json!(self.group));
+                out.insert(
+                    "group".into(),
+                    self.group
+                        .as_ref()
+                        .map(VideoIdentity::value)
+                        .unwrap_or(Value::Null),
+                );
             }
             Kind::Video => {
-                out.insert("video".into(), json!(self.video));
+                out.insert(
+                    "video".into(),
+                    self.video
+                        .as_ref()
+                        .map(VideoIdentity::value)
+                        .unwrap_or(Value::Null),
+                );
                 if let Some(group) = &self.group {
-                    out.insert("group".into(), json!(group));
+                    out.insert("group".into(), group.value());
                 }
             }
             Kind::Delivery => {
                 out.insert("provider".into(), json!(self.provider));
                 out.insert("account".into(), json!(self.account));
-                out.insert("content".into(), json!(self.content));
+                out.insert("content".into(), self.content.value());
                 if let Some(video) = &self.video {
-                    out.insert("video".into(), json!(video));
+                    out.insert("video".into(), video.value());
                 }
             }
         }
@@ -723,7 +773,7 @@ pub fn apply_write(
                 {
                     return Err("identity_mismatch".into());
                 }
-                document.insert("group".into(), json!(group));
+                document.insert("group".into(), group.value());
             }
             let mut register = document
                 .get("register")
