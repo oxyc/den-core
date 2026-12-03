@@ -280,7 +280,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             &default_vector(&mut fields, "external")?,
             &default_vector(&mut fields, "supported")?,
         ),
-        #[cfg(feature = "identity-v1")]
+        #[cfg(feature = "identity-v1-library")]
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
         "identity_wire_gate_v1" => Ok(identity_v1::wire_gate(
             take(&mut fields, "client")?,
