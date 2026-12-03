@@ -253,7 +253,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
                 _ => return Err("invalid_identity_kind".into()),
             }))
         }
-        #[cfg(feature = "identity-v1")]
+        #[cfg(feature = "identity-v1-library")]
         #[cfg(any(not(feature = "browser-deferred"), feature = "browser-startup"))]
         "video_state_v1" => {
             let title = optional::<Value>(&mut fields, "title")?;
@@ -265,15 +265,15 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
                 take(&mut fields, "now")?,
             )
         }
-        #[cfg(feature = "identity-v1")]
+        #[cfg(feature = "identity-v1-library")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "identity_migrate_v1" => identity_v1::migrate(&vector(&mut fields, "documents")?),
-        #[cfg(feature = "identity-v1")]
+        #[cfg(feature = "identity-v1-library")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "identity_migrate_approvals_v1" => {
             identity_v1::migrate_approvals(&value(&mut fields, "document")?)
         }
-        #[cfg(feature = "identity-v1")]
+        #[cfg(feature = "identity-v1-library")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "tracker_identity_v1" => identity_v1::tracker(
             &value(&mut fields, "primary")?,
@@ -286,7 +286,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             take(&mut fields, "client")?,
             take(&mut fields, "minimum")?,
         )),
-        #[cfg(feature = "identity-v1")]
+        #[cfg(feature = "identity-v1-library")]
         #[cfg(any(not(feature = "browser-startup"), feature = "browser-deferred"))]
         "playback_receipt_apply_v1" => identity_v1::apply_receipt(
             &value(&mut fields, "receipt")?,
@@ -402,7 +402,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
             if minimum.is_some_and(|minimum| minimum >= 6) && !namespaced {
                 return Err("upgrade_required".into());
             }
-            #[cfg(feature = "identity-v1")]
+            #[cfg(feature = "identity-v1-library")]
             if namespaced {
                 if minimum.is_some_and(|minimum| minimum < identity_v1::WIRE_MINIMUM) {
                     return Err("identity_cutover_required".into());
@@ -415,7 +415,7 @@ pub(super) fn run(input: &str) -> Result<Value, String> {
                     &default_vector(&mut fields, "videos")?,
                 );
             }
-            #[cfg(not(feature = "identity-v1"))]
+            #[cfg(not(feature = "identity-v1-library"))]
             if namespaced {
                 return Err("upgrade_required".into());
             }
