@@ -28,7 +28,7 @@ const COMMON: [(&str, &str); 24] = [
 ];
 
 /// A canonical two-letter key for a language, across ISO 639-1 and both 639-2 forms.
-pub(crate) fn canonical(code: &str) -> String {
+pub fn canonical(code: &str) -> String {
     let lowered = code.to_lowercase();
     let base: String = lowered.chars().take_while(|c| c.is_alphabetic()).collect();
     if COMMON.iter().any(|(two, _)| *two == base) {
@@ -89,4 +89,23 @@ pub(crate) fn canonical(code: &str) -> String {
         return (*two).into();
     }
     base
+}
+
+#[cfg(test)]
+mod tests {
+    use super::canonical;
+
+    #[test]
+    fn languages_match_across_code_forms() {
+        for code in ["sv", "swe", "SV", "Swedish", "sv-SE"] {
+            assert_eq!(canonical(code), "sv", "{code}");
+        }
+        assert_eq!(canonical("pob"), "pt");
+        assert_eq!(canonical("no"), "nb");
+        assert_eq!(canonical("nn-NO"), "nb");
+        assert_eq!(canonical("hrv"), "hr");
+        assert_eq!(canonical("ces"), canonical("cze"));
+        // A code with no two-letter form here stands as itself.
+        assert_eq!(canonical("fil"), "fil");
+    }
 }

@@ -227,7 +227,7 @@ mod tests {
     fn provider_execution_fields_are_not_client_records() {
         let graph = json!({"requests":[],"references":[],"jobs":[{
             "jobId":"job-a","target":{"kind":"episode","ref":"content-a"},"state":"active",
-            "attempt":1,"actions":["cancel"],"createdAt":1,"updatedAt":2,"infoHash":"secret"}]});
+            "attempt":1,"actions":["cancel"],"createdAt":1,"updatedAt":2,"scheduler":"state"}]});
         assert_eq!(project(&graph), Err(INVALID.into()));
     }
 }

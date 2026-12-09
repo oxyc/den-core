@@ -7,11 +7,11 @@ translation and supersession, neutral Hearth job/source projections, and the rec
 format, check characters and Argon2id/HKDF derivation (den-spec `wire/recovery-code.md`). Every binding
 calls the same versioned JSON API. Invalid input is an error, never an empty state or an acknowledgement.
 
-Apple and browser builds contain only provider-neutral job/source operations and genuine playback facts. The
-`hearth` Cargo feature keeps the retired library-v4 queue's provider polling, ranking, racing, reannounce and queue
-cap policy available to Hearth, together with deterministic one-time conversion to Hearth jobs v1. The native and
-Web bindings deliberately omit that feature. Clients retain encryption, SQLite/browser storage, receipts and UI;
-Hearth owns source execution and scheduling after the coordinated cutover.
+Apple and browser builds contain only provider-neutral job/source operations and genuine playback facts.
+`crates/den-provider-policy` holds the retired library-v4 queue's provider polling, ranking, racing, reannounce and
+queue cap policy for Hearth, together with deterministic one-time conversion to Hearth jobs v1. It depends on
+`den-sync`; no binding depends on it. Clients retain encryption, SQLite/browser storage, receipts and UI; Hearth
+owns source execution and scheduling after the coordinated cutover.
 
 ## Packages and builds
 
@@ -22,7 +22,7 @@ Install `wasm-bindgen-cli --version 0.2.130 --locked`, run `npm ci`, and put Bin
 and `wasm2js` in `.tools/bin` (with its shared library in `.tools/lib` where required), then run:
 
 ```sh
-cargo test --locked -p den-sync
+cargo test --locked --workspace
 bash scripts/build-bindings.sh
 ```
 
@@ -45,7 +45,10 @@ With `den`, `den-edge`, and `den-core` sibling workspaces, `bash scripts/build-b
 mechanically copies packages into `den/Vendor/DenCore`, `den-edge/web/src/vendor/den-core`, and
 `den-edge/web/src/vendor/den-core-tizen3`.
 **Client builds use those checked-in artifacts, not a sibling checkout, Rust installation, or CDN.**
-Each package's `SOURCE.json` pins source/dependency hashes, tool versions, and every artifact hash.
+Each package's `SOURCE.json` pins source/dependency hashes, tool versions, every artifact hash, and
+(`cargoFeatures`) the workspace crates each build linked with the Cargo features they resolved. Each package also
+carries `THIRD-PARTY-LICENSES.md`, the crates compiled into the client artifacts and their licence texts;
+regenerate it with `node scripts/third-party-licenses.mjs` after a dependency change.
 Regenerate both packages together; do not hand-edit generated policy or bindings. Native binary debug
 symbols are stripped in packaging; original build outputs remain under `target`.
 

@@ -1,7 +1,4 @@
-use den_sync::{
-    hearth_jobs_convert, hearth_jobs_gate, hearth_jobs_release, jobs_project,
-    playback_failure_controls, source_project,
-};
+use den_sync::{jobs_project, playback_failure_controls, source_project};
 use serde_json::{json, Value};
 
 fn jobs_vectors() -> Value {
@@ -78,69 +75,6 @@ fn source_projection_passes_the_spec_vectors_and_keeps_only_neutral_control() {
                 case["name"]
             );
         }
-    }
-}
-
-#[test]
-fn durable_queue_conversion_matches_the_spec_and_discards_scheduler_state() {
-    let vectors = jobs_vectors();
-    let conversion = &vectors["conversion"];
-    let converted = hearth_jobs_convert(conversion).unwrap();
-    assert_eq!(converted, conversion["expected"]);
-
-    let encoded = converted.to_string();
-    for transient in [
-        "release",
-        "identity",
-        "url",
-        "tried",
-        "candidates",
-        "retries",
-        "race",
-        "reannounced",
-        "progress",
-        "seeds",
-        "peers",
-    ] {
-        assert!(
-            !encoded.contains(&format!("\"{transient}\"")),
-            "{transient}"
-        );
-    }
-
-    let mut reordered = conversion.clone();
-    reordered["legacyRows"].as_array_mut().unwrap().reverse();
-    assert_eq!(hearth_jobs_convert(&reordered).unwrap(), converted);
-}
-
-#[test]
-fn the_cutover_gate_passes_the_spec_vectors() {
-    let vectors = jobs_vectors();
-    for case in vectors["compatibility"].as_array().unwrap() {
-        let mut input = case.clone();
-        input["minimumClientGeneration"] = vectors["minimumClientGeneration"].clone();
-        assert_eq!(
-            hearth_jobs_gate(&input).unwrap(),
-            case["expected"],
-            "{}",
-            case["name"]
-        );
-    }
-}
-
-#[test]
-fn shared_provider_work_releases_only_after_its_last_job() {
-    let vectors = jobs_vectors();
-    let shared = &vectors["sharedWorkCancellation"];
-    let mut references = shared["workReferences"].clone();
-    for cancellation in shared["cancellations"].as_array().unwrap() {
-        let answer = hearth_jobs_release(&json!({
-            "jobId":cancellation["jobId"],
-            "workReferences":references,
-        }))
-        .unwrap();
-        assert_eq!(answer["result"], cancellation["expected"]);
-        references = answer["workReferences"].clone();
     }
 }
 

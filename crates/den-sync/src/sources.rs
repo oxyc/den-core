@@ -17,7 +17,7 @@ use serde_json::{json, Map, Value};
 pub const SLOW_MS: u64 = 5_000;
 
 /// When the client stops waiting and shows Retry. Under Edge's 30 s relay deadline (den-edge `relay.rs` `TIMEOUT`),
-/// so the client, not a 504, ends the wait; above the slowest lookup seen in the same sample (18 s, a debrid cache
+/// so the client, not a 504, ends the wait; above the slowest lookup seen in the same sample (18 s, a provider cache
 /// check inside Scout's 8 s + 20 s build budget). Scout's list build is detached from the request, so a Retry after
 /// the deadline joins that build or reads the list it cached rather than starting over.
 pub const DEADLINE_MS: u64 = 20_000;

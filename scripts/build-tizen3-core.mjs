@@ -1,9 +1,10 @@
 // Build den-sync's pointer-only wasm binding into the classic JavaScript core Chromium 47 can execute.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { record } from './cargo-features.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const wasm2js = resolve(root, '.tools/bin/wasm2js');
@@ -39,17 +40,16 @@ const features = (process.env.DEN_TIZEN3_FEATURES ?? '')
   .split(',')
   .map((feature) => feature.trim())
   .filter(Boolean);
+const selection = ['-p', 'den-core-web-tizen3', ...(features.length ? ['--features', features.join(',')] : [])];
 const cargoArgs = [
   '-Z',
   'build-std=std',
   'build',
   '--locked',
   '--release',
-  '-p',
-  'den-core-web-tizen3',
   '--target',
   'wasm32-unknown-unknown',
-  ...(features.length ? ['--features', features.join(',')] : []),
+  ...selection,
 ];
 execFileSync(
   'cargo',
@@ -76,6 +76,10 @@ const optimized = join(target, 'den_core.optimized.wasm');
 const converted = join(target, 'den_core.converted.js');
 const generated = resolve(root, 'web-tizen3/generated/den_core.js');
 mkdirSync(dirname(generated), { recursive: true });
+// The Cargo features the core resolved, for SOURCE.json.
+const featureRecord = resolve(root, 'web-tizen3/generated/cargo-features.json');
+rmSync(featureRecord, { force: true });
+record(featureRecord, 'den_core', 'wasm32-unknown-unknown', selection);
 execFileSync(wasmOpt, [wasm, '-O3', '-o', optimized], { stdio: 'inherit' });
 execFileSync(wasm2js, [optimized, '-o', converted], { stdio: 'inherit' });
 // Re-run only Terser's standard safe compressor: wasm2js emits enough repeated scaffolding that later passes expose

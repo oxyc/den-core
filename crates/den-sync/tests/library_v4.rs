@@ -2835,10 +2835,11 @@ fn den_spec_library_v4_vectors() {
     assert!(count > 100, "only {count} vectors");
 }
 
-/// den-spec's download queue vectors (library-v4 §17) are the `download_*`, `rank_releases` and download-lease cases of
-/// `fixtures/policy-v1.json`, case for case: the spec and the binding contract can't drift apart.
+/// den-spec's download-lease merge vectors (library-v4 §17) are the download-lease cases of `fixtures/policy-v1.json`,
+/// case for case: the spec and the binding contract can't drift apart. The queue's other vectors are
+/// den-provider-policy's.
 #[test]
-fn den_spec_download_vectors() {
+fn den_spec_download_lease_vectors() {
     let Some(dir) = spec_dir() else {
         if std::env::var("DEN_SPEC_OPTIONAL").as_deref() == Ok("1") {
             eprintln!("SKIP: den-spec absent and DEN_SPEC_OPTIONAL=1");
@@ -2849,25 +2850,27 @@ fn den_spec_download_vectors() {
     let text = std::fs::read_to_string(dir.join("library-v4-downloads.json"))
         .expect("den-spec/vectors/library-v4-downloads.json");
     let file: Value = serde_json::from_str(&text).unwrap();
-    let spec = file["cases"].as_array().unwrap();
+    let lease = |case: &&Value| case["request"]["a"]["name"] == json!("download-lease");
+    let spec: Vec<&Value> = file["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(lease)
+        .collect();
     let fixture: Value = serde_json::from_str(include_str!("fixtures/policy-v1.json")).unwrap();
     let ours: Vec<&Value> = fixture["cases"]
         .as_array()
         .unwrap()
         .iter()
-        .filter(|case| {
-            let op = case["request"]["op"].as_str().unwrap_or_default();
-            op.starts_with("download_")
-                || op == "rank_releases"
-                || case["request"]["a"]["name"] == json!("download-lease")
-        })
+        .filter(lease)
         .collect();
+    assert!(!spec.is_empty());
     assert_eq!(
         spec.len(),
         ours.len(),
         "den-spec and the fixture hold different cases"
     );
-    for (spec, ours) in spec.iter().zip(ours) {
+    for (spec, ours) in spec.into_iter().zip(ours) {
         assert_eq!(spec, ours, "{}", spec["name"]);
         let result = call(&spec["request"]);
         match spec.get("error") {
