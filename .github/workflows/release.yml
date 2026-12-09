@@ -1,0 +1,110 @@
+name: Release
+# Pushing a `vX.Y.Z` tag runs the whole CI workflow (format, tests, clippy, the native xcframework, the WASM
+# modules, the clean-room vendor check), then publishes the packages it built as a GitHub Release. The tag must
+# equal the version in Cargo.toml. Nothing is published to crates.io (`publish = false`).
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Tag matches Cargo.toml and is on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)"
+          [[ -n "$version" ]] || { echo "no [workspace.package] version in Cargo.toml" >&2; exit 1; }
+          [[ "$TAG" == "v$version" ]] || {
+            echo "tag $TAG does not match Cargo.toml version $version" >&2
+            exit 1
+          }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "$TAG is not on main" >&2
+            exit 1
+          }
+
+  ci:
+    needs: guard
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      # The same two downloads, to the same places, as ci.yml's `vendor` job.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-bindings
+          path: Swift
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-bindings
+          path: .
+      # `vendor.mjs` lays out exactly the packages the clients vendor, with each one's SOURCE.json (now also
+      # carrying `release`) and THIRD-PARTY-LICENSES.md. It refuses a destination inside the checkout.
+      - name: Package
+        env:
+          TAG: ${{ github.ref_name }}
+          DEN_CORE_RELEASE: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          stage="$RUNNER_TEMP/stage"
+          dist="$RUNNER_TEMP/dist"
+          mkdir -p "$dist"
+          DEN_NATIVE_VENDOR="$stage/native" DEN_WEB_VENDOR="$stage/web" DEN_TIZEN3_VENDOR="$stage/web-tizen3" \
+            node scripts/vendor.mjs
+          for package in native web web-tizen3; do
+            (cd "$stage/$package" && zip -qry -X "$dist/den-core-$version-$package.zip" .)
+          done
+          # The xcframework alone, at the zip's root: what a SwiftPM `binaryTarget(url:checksum:)` downloads.
+          (cd Swift/Artifacts && zip -qry -X "$dist/den-core-$version-DenCoreFFI.xcframework.zip" DenCoreFFI.xcframework)
+          (cd "$dist" && sha256sum ./*.zip | sed 's| \./| |' > SHA256SUMS)
+          checksum="$(sha256sum "$dist/den-core-$version-DenCoreFFI.xcframework.zip" | cut -d' ' -f1)"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          den-core $TAG: the Apple (UniFFI) and browser (WASM) bindings of the shared sync policy.
+
+          - \`den-core-$version-native.zip\`: Swift package (wrapper, headers, XCFramework), as vendored into den.
+          - \`den-core-$version-web.zip\`: browser modules, as vendored into den-edge.
+          - \`den-core-$version-web-tizen3.zip\`: the Tizen 3 build.
+          - \`den-core-$version-DenCoreFFI.xcframework.zip\`: the XCFramework alone, for the SwiftPM target below.
+          - \`SHA256SUMS\`: SHA-256 of every zip. Each package's \`SOURCE.json\` records \`release: $TAG\`, the source
+            digest, tool versions and every artifact hash.
+
+          SwiftPM can depend on the XCFramework by URL instead of vendoring it (the \`DenCore\` wrapper target
+          comes from \`den-core-$version-native.zip\`'s \`Sources/DenCore\`):
+
+          \`\`\`swift
+          .binaryTarget(
+              name: "DenCoreFFI",
+              url: "https://github.com/\${GITHUB_REPOSITORY}/releases/download/$TAG/den-core-$version-DenCoreFFI.xcframework.zip",
+              checksum: "$checksum"
+          )
+          \`\`\`
+          EOF
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" "$RUNNER_TEMP"/dist/* --verify-tag --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md"

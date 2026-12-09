@@ -5,6 +5,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  # release.yml runs these same jobs on a version tag and then packages their outputs.
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -23,10 +25,12 @@ jobs:
       # `den-store`'s contract test reads them — and FAILS without them, deliberately: that test exists
       # to catch a reader drifting from the Python writer in den-dataset, and it can only do that if it
       # can find the fixture. It was previously enforced by nothing at all.
+      # Pinned to a commit so a den-spec change cannot turn this repo's CI (or a release) red on its own.
+      # To bump: set `ref` to the new den-spec commit SHA in a PR here, so the vectors are taken up on purpose.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: oxyc/den-spec
-          ref: main
+          ref: 1050c21689efaf5106678190926171ecbb049367
           path: den-spec-checkout
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:

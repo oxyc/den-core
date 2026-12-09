@@ -35,6 +35,10 @@ swift build --package-path Swift
 
 CI then combines both outputs and checks the packages clients receive with `node scripts/test-vendor.mjs`.
 
+CI pins den-spec to a commit (`ref` on its checkout in `ci.yml`). When a den-spec change should reach this repo,
+bump that SHA in a pull request; use the same den-spec commit in your local checkout. See the README's
+[Releases](README.md#releases) for how a version is cut.
+
 ## Adding or changing an operation
 
 1. Add a `Request` variant (serde `tag = "op"`, snake_case) in `crates/den-sync/src/lib.rs`, the function behind
