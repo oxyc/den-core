@@ -37,10 +37,16 @@ function copy(source, target) {
   cpSync(join(root, source), target, { recursive: true, filter: (file) => !file.endsWith(`/${FEATURES}`) });
 }
 const cargoFeatures = (dir) => JSON.parse(readFileSync(join(root, dir, FEATURES), 'utf8'));
+const workspaceVersion = /\[workspace\.package\][^[]*?\nversion = "([^"]+)"/.exec(
+  readFileSync(join(root, 'Cargo.toml'), 'utf8'))?.[1];
+if (!workspaceVersion) throw new Error('no [workspace.package] version in Cargo.toml');
+// Set by the release workflow to the tag (`v0.2.0`); a local vendor leaves it out.
+const release = process.env.DEN_CORE_RELEASE;
 function manifest(target, features) {
   const artifacts = Object.fromEntries(files(target).filter((f) => !f.endsWith('/SOURCE.json'))
     .map((file) => [relative(target, file), sha(readFileSync(file))]));
-  writeFileSync(join(target, 'SOURCE.json'), JSON.stringify({ schema: 1, crate: 'den-sync', version: '0.1.0',
+  writeFileSync(join(target, 'SOURCE.json'), JSON.stringify({ schema: 1, crate: 'den-sync',
+    version: workspaceVersion, ...(release ? { release } : {}),
     rust: '1.95.0', uniffi, wasmBindgen, cargoFeatures: features, sourceDigest, sources, artifacts }, null, 2)
     + '\n');
 }

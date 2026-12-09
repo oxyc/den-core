@@ -35,8 +35,9 @@ owns source execution and scheduling after the coordinated cutover.
 
 ## Packages and builds
 
-Rust 1.95.0, UniFFI 0.32.2, wasm-bindgen/CLI 0.2.130, Binaryen version 133, and Node 24; dependency resolution is
-pinned in Cargo.lock. On macOS with Xcode, install Rust targets `aarch64-apple-darwin`, `aarch64-apple-tvos`,
+Rust 1.95.0, UniFFI 0.33.0, wasm-bindgen/CLI 0.2.130, Binaryen version 133, and Node 24; dependency resolution is
+pinned in Cargo.lock (UniFFI and wasm-bindgen are the versions recorded in each package's `SOURCE.json`; the
+wasm-bindgen CLI must match the crate). On macOS with Xcode, install Rust targets `aarch64-apple-darwin`, `aarch64-apple-tvos`,
 `aarch64-apple-tvos-sim`, `aarch64-apple-ios`, `aarch64-apple-ios-sim`, and `wasm32-unknown-unknown`.
 Install `wasm-bindgen-cli --version 0.2.130 --locked`, run `npm ci`, and put Binaryen `version_133`'s `wasm-opt`
 and `wasm2js` in `.tools/bin` (with its shared library in `.tools/lib` where required), then run:
@@ -71,6 +72,40 @@ carries `THIRD-PARTY-LICENSES.md`, the crates compiled into the client artifacts
 regenerate it with `node scripts/third-party-licenses.mjs` after a dependency change.
 Regenerate both packages together; do not hand-edit generated policy or bindings. Native binary debug
 symbols are stripped in packaging; original build outputs remain under `target`.
+
+## Rebuilding the vendored artifacts
+
+Clients check in what this repo builds, so after a change that reaches a binding, rebuild and vendor it:
+
+1. Install the tools above, with `den`, `den-edge` and `den-core` as sibling checkouts.
+2. `bash scripts/build-bindings.sh --vendor` builds the native and WASM packages, copies them into the clients'
+   vendor directories (`DEN_NATIVE_VENDOR`, `DEN_WEB_VENDOR` and `DEN_TIZEN3_VENDOR` override where) and runs the
+   clean-room check, `node scripts/test-vendor.mjs`.
+3. Commit the result in each client, naming the den-core commit it came from. Regenerate both packages together;
+   a package's `SOURCE.json` records the source digest it was built from.
+
+A [release](#releases) holds the same packages, built by CI, so a client can take them without a local build.
+
+## Releases
+
+The workspace has one version, `version` under `[workspace.package]` in `Cargo.toml` (nothing is published to
+crates.io). The older `den-sync-v*`, `den-store-v*` and `den-assistant-v*` tags predate it and are not releases.
+
+To cut a release, bump that version in a pull request (`cargo update --workspace` refreshes `Cargo.lock`), merge it,
+and push a matching tag from main:
+
+```sh
+git tag vX.Y.Z origin/main && git push origin vX.Y.Z
+```
+
+`.github/workflows/release.yml` refuses a tag that differs from the Cargo version or is not on main, runs all of
+CI, then creates a GitHub Release with `den-core-X.Y.Z-native.zip`, `-web.zip` and `-web-tizen3.zip` (each
+package exactly as `scripts/vendor.mjs` lays it out, with its `SOURCE.json`, which also records the `release` tag,
+and `THIRD-PARTY-LICENSES.md`), the XCFramework alone as `-DenCoreFFI.xcframework.zip`, and `SHA256SUMS`. The release
+notes carry a SwiftPM `binaryTarget(url:checksum:)` snippet for that XCFramework.
+
+CI checks out [den-spec](https://github.com/oxyc/den-spec) at a commit pinned in `.github/workflows/ci.yml`; bump it
+there when den-spec changes a vector.
 
 ## Verification
 
