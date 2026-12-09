@@ -1,0 +1,14 @@
+[package]
+name = "den-provider-policy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Hearth's provider execution policy: the retired library-v4 download queue, release ranking and racing, and the
+# one-time conversion of that queue to Hearth jobs v1. No client binding depends on this crate.
+[dependencies]
+den-sync = { path = "../den-sync", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

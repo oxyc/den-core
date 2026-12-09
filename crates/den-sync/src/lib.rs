@@ -5,12 +5,8 @@ mod assistant;
 #[cfg(feature = "audio-pick")]
 mod audio;
 mod delivery;
-#[cfg(feature = "hearth")]
-mod downloads;
 mod episodes;
 mod events;
-#[cfg(feature = "hearth")]
-mod hearth;
 #[cfg(feature = "identity-v1")]
 mod identity_v1;
 mod index;
@@ -37,30 +33,21 @@ use serde_json::{json, Value};
 // plus JSON field names and request framing.
 const MAX_REQUEST_BYTES: usize = 64 * 1024 * 1024;
 
-/// Build-graph evidence for bindings/tests; production clients compile this as `false`.
-#[doc(hidden)]
-pub const HEARTH_POLICY_ENABLED: bool = cfg!(feature = "hearth");
-
 #[cfg(feature = "audio-pick")]
 pub use audio::{audio_pick, AudioPick, AudioReason, AudioTrack};
 pub use delivery::{decide, Action, Command, Decision, Kind, Remote, RemoteRating, RemoteTime};
-#[cfg(feature = "hearth")]
-pub use downloads::{
-    download_cancel_safe, download_escalate, download_merge, download_next, download_prune,
-    download_retry, download_status, rank_releases, RaceState,
-};
 pub use episodes::episode_mark;
 pub use events::commands;
-#[cfg(feature = "hearth")]
-pub use hearth::{
-    convert as hearth_jobs_convert, gate as hearth_jobs_gate, release_work as hearth_jobs_release,
-};
 pub use jobs::project as jobs_project;
 #[cfg(feature = "library-columns")]
 pub use library_v4::columns::{
     Answer as ColumnsAnswer, Applied as ColumnsApplied, Columns as LibraryColumns,
     Layouts as ColumnsLayouts,
 };
+/// Library v4 §4's canonical JSON bytes (RFC 8785).
+pub use library_v4::jcs::jcs;
+/// A canonical two-letter key for a language, across ISO 639-1 and both 639-2 forms.
+pub use media::canonical as language_key;
 pub use new_episodes::{new_episodes, COMING_UP_DAYS, FRESH_DAYS};
 pub use playback::failure_controls as playback_failure_controls;
 pub use preferences::{
@@ -83,7 +70,7 @@ pub use series::{
 pub use sources::{outcome as source_outcome, project as source_project, wait as source_wait};
 pub use subtitles::pick as subtitle_pick;
 pub use watch::lease;
-pub use wire::{capture, merge, Stamp};
+pub use wire::{capture, merge, Stamp, MAX_SAFE_INTEGER};
 
 /// The former typed core boundary, kept in tests as a parity oracle for the compact boundary.
 #[cfg(test)]
@@ -347,92 +334,6 @@ enum Request {
         identity: Value,
         commands: Vec<Value>,
     },
-    /// Library v4 §17: two versions of one `set:download:<content>` row.
-    #[cfg(feature = "hearth")]
-    DownloadMerge {
-        a: Value,
-        b: Value,
-    },
-    /// Library v4 §17: one den-scout answer (or none yet) for a download row.
-    #[cfg(feature = "hearth")]
-    DownloadStatus {
-        row: Value,
-        #[serde(default)]
-        answer: Option<Value>,
-        #[serde(default)]
-        clock: Option<Value>,
-        now: i64,
-    },
-    /// Library v4 §17: the release a stalled download moves on to, from a fresh resolve.
-    #[cfg(feature = "hearth")]
-    DownloadNext {
-        row: Value,
-        #[serde(default)]
-        releases: Vec<Value>,
-        resolution: String,
-        #[serde(default)]
-        complete: bool,
-    },
-    /// Library v4 §17: whether an exhausted download searches again now, and when.
-    #[cfg(feature = "hearth")]
-    DownloadRetry {
-        row: Value,
-        now: i64,
-    },
-    /// Library v4 §17: whether a row's release may be cancelled at the debrid, given every other download row.
-    #[cfg(feature = "hearth")]
-    DownloadCancelSafe {
-        row: Value,
-        #[serde(default)]
-        rows: Vec<Value>,
-        /// One of the row's race releases, instead of its `release`.
-        #[serde(default)]
-        identity: Option<String>,
-    },
-    /// Library v4 §17: one pass of a download's race — what to take, add and cancel. Row-free, so den-hearth calls it.
-    #[cfg(feature = "hearth")]
-    DownloadEscalate {
-        #[serde(default)]
-        releases: Vec<Value>,
-        #[serde(default)]
-        original: Option<String>,
-        #[serde(default)]
-        preferred: Option<String>,
-        #[serde(default)]
-        tried: Vec<String>,
-        #[serde(default)]
-        in_flight: Vec<Value>,
-        #[serde(default)]
-        stage: i64,
-        stage_at: i64,
-        started_at: i64,
-        #[serde(default)]
-        capped_at: Option<i64>,
-        now: i64,
-    },
-    /// Library v4 §17: the live download rows to tombstone now.
-    #[cfg(feature = "hearth")]
-    DownloadPrune {
-        rows: Vec<Value>,
-        #[serde(default)]
-        states: serde_json::Map<String, Value>,
-        /// By row name: whether the caller's own library holds that row's episode or film as watched — never
-        /// the series' standing, which says nothing about one episode.
-        #[serde(default)]
-        watched: serde_json::Map<String, Value>,
-        now: i64,
-    },
-    /// Library v4 §17: the TV's release ranking — play order, the quality badge's release, and a download's pick.
-    #[cfg(feature = "hearth")]
-    RankReleases {
-        releases: Vec<Value>,
-        #[serde(default)]
-        original: Option<String>,
-        #[serde(default)]
-        preferred: Option<String>,
-        #[serde(default)]
-        tried: Vec<String>,
-    },
     /// The audio track a playback starts on, from the session's kept language and the wanted ones.
     #[cfg(feature = "audio-pick")]
     AudioPick {
@@ -461,21 +362,6 @@ enum Request {
     /// den-spec Hearth jobs v1: validate one provider-neutral request/reference/job graph.
     JobsProject {
         records: Value,
-    },
-    /// Hearth-only one-time conversion of the final frozen library-v4 queue.
-    #[cfg(feature = "hearth")]
-    HearthJobsConvert {
-        conversion: Value,
-    },
-    /// Hearth/Edge coordinated client and legacy-route gate.
-    #[cfg(feature = "hearth")]
-    HearthJobsGate {
-        input: Value,
-    },
-    /// Hearth-only last-owner decision for one shared provider-work reference.
-    #[cfg(feature = "hearth")]
-    HearthJobsRelease {
-        input: Value,
     },
     /// den-edge#1480: the subtitle a playback turns on by itself, from the viewer's setting, the audio and the tracks.
     SubtitlePick(serde_json::Map<String, Value>),
@@ -1242,75 +1128,6 @@ fn run(request: Request) -> Result<Value, String> {
             identity,
             commands,
         } => library_v4::delivery::delivery_write(document.as_ref(), &identity, &commands),
-        #[cfg(feature = "hearth")]
-        Request::DownloadMerge { a, b } => download_merge(&a, &b),
-        #[cfg(feature = "hearth")]
-        Request::DownloadStatus {
-            row,
-            answer,
-            clock,
-            now,
-        } => download_status(&row, answer.as_ref(), clock.as_ref(), now),
-        #[cfg(feature = "hearth")]
-        Request::DownloadNext {
-            row,
-            releases,
-            resolution,
-            complete,
-        } => download_next(&row, &releases, &resolution, complete),
-        #[cfg(feature = "hearth")]
-        Request::DownloadRetry { row, now } => download_retry(&row, now),
-        #[cfg(feature = "hearth")]
-        Request::DownloadCancelSafe {
-            row,
-            rows,
-            identity,
-        } => download_cancel_safe(&row, &rows, identity.as_deref()),
-        #[cfg(feature = "hearth")]
-        Request::DownloadEscalate {
-            releases,
-            original,
-            preferred,
-            tried,
-            in_flight,
-            stage,
-            stage_at,
-            started_at,
-            capped_at,
-            now,
-        } => download_escalate(
-            &releases,
-            original.as_deref(),
-            preferred.as_deref(),
-            &tried,
-            &in_flight,
-            &RaceState {
-                stage,
-                stage_at,
-                started_at,
-                capped_at,
-            },
-            now,
-        ),
-        #[cfg(feature = "hearth")]
-        Request::DownloadPrune {
-            rows,
-            states,
-            watched,
-            now,
-        } => download_prune(&rows, &states, &watched, now),
-        #[cfg(feature = "hearth")]
-        Request::RankReleases {
-            releases,
-            original,
-            preferred,
-            tried,
-        } => Ok(rank_releases(
-            &releases,
-            original.as_deref(),
-            preferred.as_deref(),
-            &tried,
-        )),
         #[cfg(feature = "audio-pick")]
         Request::AudioPick {
             tracks,
@@ -1345,12 +1162,6 @@ fn run(request: Request) -> Result<Value, String> {
         Request::SourceProject { stream } => source_project(&stream),
         Request::PlaybackFailureControls(input) => playback_failure_controls(&input),
         Request::JobsProject { records } => jobs_project(&records),
-        #[cfg(feature = "hearth")]
-        Request::HearthJobsConvert { conversion } => hearth_jobs_convert(&conversion),
-        #[cfg(feature = "hearth")]
-        Request::HearthJobsGate { input } => hearth_jobs_gate(&input),
-        #[cfg(feature = "hearth")]
-        Request::HearthJobsRelease { input } => hearth_jobs_release(&input),
         Request::SubtitlePick(input) => subtitle_pick(&input),
     }
 }
@@ -1487,7 +1298,7 @@ mod tests {
             assert_eq!(evaluate_core(request), invalid, "{request}");
         }
         assert_ne!(
-            evaluate_core(r#"{"op":"rank_releases","releases":[],"tried":[]}"#),
+            evaluate_core(r#"{"op":"compaction_guard","unreadable":0,"rows":1}"#),
             invalid
         );
     }

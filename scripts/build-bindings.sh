@@ -77,7 +77,10 @@ if want native; then
         echo "missing llvm-objcopy; install rustup component llvm-tools-preview" >&2
         exit 1
     }
+    # The Cargo features each slice resolved, for SOURCE.json (scripts/cargo-features.mjs).
+    rm -f Swift/Artifacts/cargo-features.json
     for target in "${targets[@]}"; do
+        node scripts/cargo-features.mjs Swift/Artifacts/cargo-features.json "$target" "$target" -p den-core-native
         # The wrapper sets the deployment environment only for rustc invocations carrying this target. Host-side
         # proc macros therefore remain loadable on the packaging Mac. Rebuild the pinned standard library too:
         # otherwise its precompiled objects retain Rust's lower platform defaults inside our static archive even
@@ -155,16 +158,25 @@ if want wasm; then
     # panic formatting and payload machinery only makes an unexpected bug's trap substantially larger.
     ensure_rust_src
     wasm_cargo=(cargo -Z build-std=std build --locked --release --target wasm32-unknown-unknown)
+    # The Cargo features each module resolved, for SOURCE.json (scripts/cargo-features.mjs).
+    mkdir -p web/generated
+    rm -f web/generated/cargo-features.json
+    features() { node scripts/cargo-features.mjs web/generated/cargo-features.json "$1" wasm32-unknown-unknown "${@:2}"; }
     RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Zunstable-options -Cpanic=immediate-abort" \
         "${wasm_cargo[@]}" -p den-core-web -p den-core-web-assistant
+    features den_core -p den-core-web -p den-core-web-assistant
+    features den_core_assistant -p den-core-web -p den-core-web-assistant
     # Cargo unifies features across packages in one invocation. Build the two lifecycle halves separately so
     # `browser-startup` and `browser-deferred` can remove opposite sides of the dispatcher.
     RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Zunstable-options -Cpanic=immediate-abort" \
         "${wasm_cargo[@]}" -p den-core-web-startup
+    features den_core_startup -p den-core-web-startup
     RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Zunstable-options -Cpanic=immediate-abort" \
         "${wasm_cargo[@]}" -p den-core-web-deferred
+    features den_core_deferred -p den-core-web-deferred
     RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Zunstable-options -Cpanic=immediate-abort" \
         "${wasm_cargo[@]}" -p den-core-web-recovery
+    features den_core_recovery -p den-core-web-recovery
     bindgen="$root/.tools/bin/wasm-bindgen"
     if [[ ! -x "$bindgen" ]]; then bindgen=wasm-bindgen; fi
     "$bindgen" --target web --remove-name-section --out-dir web/generated --out-name den_core \

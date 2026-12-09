@@ -22,24 +22,21 @@ mod tests {
             call(json!({"op":"jobs_project", "records":records}))["ok"],
             records
         );
-        let provider_job = json!({"requests":[], "references":[], "jobs":[{
+        let extra_field = json!({"requests":[], "references":[], "jobs":[{
             "jobId":"job-a","target":{"kind":"film","ref":"content-a"},"state":"queued",
-            "attempt":1,"actions":["cancel"],"createdAt":1,"updatedAt":1,"infoHash":"provider-state"}]});
+            "attempt":1,"actions":["cancel"],"createdAt":1,"updatedAt":1,"scheduler":"state"}]});
         assert_eq!(
-            call(json!({"op":"jobs_project", "records":provider_job}))["error"],
+            call(json!({"op":"jobs_project", "records":extra_field}))["error"],
             "invalid_hearth_jobs"
         );
-        let rank = call(json!({"op":"rank_releases", "releases":[]}));
-        // A package-only Web build omits Hearth. Workspace-wide tests also build den-sync as a member, so Cargo's
-        // additive feature unification enables Hearth in that test graph.
-        if den_sync::HEARTH_POLICY_ENABLED {
-            assert!(rank.get("ok").is_some());
-        } else {
-            assert_eq!(rank["error"], "invalid_request");
-            assert_eq!(
-                call(json!({"op":"download_status", "row":{}, "now":0}))["error"],
-                "invalid_request"
-            );
-        }
+        // Hearth's execution policy lives in den-provider-policy, which no binding links.
+        assert_eq!(
+            call(json!({"op":"rank_releases", "releases":[]}))["error"],
+            "invalid_request"
+        );
+        assert_eq!(
+            call(json!({"op":"download_status", "row":{}, "now":0}))["error"],
+            "invalid_request"
+        );
     }
 }

@@ -15,12 +15,10 @@ const fixtures = ['policy-v1.json', 'policy-v4.json', 'profiles-v1.json'].map(na
 // Optional operations run in their own modules, and every module refuses operations outside its capability.
 const assistant = (request) => typeof request.op === 'string' && request.op.startsWith('assistant_');
 const recovery = (request) => request.op === 'recovery_derive';
-// `audio_pick` and the `apple` ops are native-only. Provider execution and legacy download-queue policy are Hearth-only.
-// Every web module refuses both groups while retaining the neutral job/source/control operations.
+// `audio_pick` and the `apple` ops are native-only. Every web module refuses them while retaining the neutral
+// job/source/control operations.
 const CLIENT_UNAVAILABLE = new Set(['audio_pick', 'aired_episodes', 'series_state', 'commands', 'retry',
-  'profile_household_audit', 'profile_policy_normalize_legacy', 'download_merge', 'download_status',
-  'download_next', 'download_retry', 'download_cancel_safe', 'download_escalate', 'download_prune',
-  'rank_releases']);
+  'profile_household_audit', 'profile_policy_normalize_legacy']);
 const clientUnavailable = (request) => CLIENT_UNAVAILABLE.has(request.op);
 let count = 0;
 let assistantCount = 0;

@@ -253,7 +253,7 @@ fn download_rows_merge_as_a_join() {
             versions.push(json!({"kind": "set", "schema": 2, "name": "download:movie:550:-1:-1", "values": values}));
         }
         let (a, b, c) = (&versions[0], &versions[1], &versions[2]);
-        let m = |x: &Value, y: &Value| den_sync::download_merge(x, y).unwrap();
+        let m = |x: &Value, y: &Value| merge(x, y).unwrap();
         assert_eq!(m(a, b), m(b, a), "commutative: {a} {b}");
         assert_eq!(m(&m(a, b), c), m(a, &m(b, c)), "associative: {a} {b} {c}");
         let ab = m(a, b);
@@ -267,104 +267,6 @@ fn download_rows_merge_as_a_join() {
             }
         }
     }
-}
-
-/// Past 100 live downloads the oldest are pruned, whatever their state.
-#[test]
-fn download_prune_caps_live_rows() {
-    let rows: Vec<Value> = (0..103)
-        .map(|i: i64| {
-            let at = json!([1000 + i, 0, "aaaaaaaaaaaaaaaa"]);
-            json!({"kind": "set", "schema": 2, "name": format!("download:movie:{}:-1:-1", i + 1), "values": {
-                "release": {"value": {"string": "{\"identity\":\"x\"}"}, "at": at},
-                "queuedAt": {"value": {"int": 1000 + i}, "at": at}}})
-        })
-        .collect();
-    let pruned = den_sync::download_prune(
-        &rows,
-        &serde_json::Map::new(),
-        &serde_json::Map::new(),
-        10_000,
-    )
-    .unwrap();
-    assert_eq!(
-        pruned["remove"],
-        json!([
-            "download:movie:1:-1:-1",
-            "download:movie:2:-1:-1",
-            "download:movie:3:-1:-1"
-        ])
-    );
-}
-
-/// A ready row outlives any age at all once it has no watched state behind it — den#202's owner-reported
-/// bug was `download_prune` aging a ready row out on a timer, which clears it from the Downloads page before
-/// anyone has actually watched the episode or film it fetched.
-#[test]
-fn download_prune_keeps_a_ready_unwatched_row_at_any_age() {
-    let at = json!([0, 0, "aaaaaaaaaaaaaaaa"]);
-    let row = json!({"kind": "set", "schema": 2, "name": "download:movie:1:-1:-1", "values": {
-        "release": {"value": {"string": "{\"identity\":\"x\"}"}, "at": at},
-        "queuedAt": {"value": {"int": 0}, "at": at},
-        "announced": {"value": {"bool": true}, "at": at}}});
-    // A hundred years past queuedAt: the old two-day ready TTL would have pruned this long ago.
-    let now = 100 * 365 * 86_400_000;
-    let pruned = den_sync::download_prune(
-        &[row],
-        &serde_json::Map::new(),
-        &serde_json::Map::new(),
-        now,
-    )
-    .unwrap();
-    assert_eq!(pruned["remove"], json!([]));
-}
-
-/// The same row remains for two days after landing once watched, so Downloads confirms what completed, then ages
-/// out. `watched` is its own episode or film, never the series' standing (the caller's job).
-#[test]
-fn download_prune_keeps_recent_ready_history_then_drops_it() {
-    let at = json!([0, 0, "aaaaaaaaaaaaaaaa"]);
-    let row = json!({"kind": "set", "schema": 2, "name": "download:tv:1399:2:3", "values": {
-        "release": {"value": {"string": "{\"identity\":\"x\"}"}, "at": at},
-        "queuedAt": {"value": {"int": 0}, "at": at},
-        "announced": {"value": {"bool": true}, "at": at}}});
-    let mut watched = serde_json::Map::new();
-    watched.insert("download:tv:1399:2:3".into(), json!(true));
-    let recent = den_sync::download_prune(
-        std::slice::from_ref(&row),
-        &serde_json::Map::new(),
-        &watched,
-        2 * 86_400_000,
-    )
-    .unwrap();
-    assert_eq!(recent["remove"], json!([]));
-    let pruned = den_sync::download_prune(
-        &[row],
-        &serde_json::Map::new(),
-        &watched,
-        2 * 86_400_000 + 1,
-    )
-    .unwrap();
-    assert_eq!(pruned["remove"], json!(["download:tv:1399:2:3"]));
-}
-
-#[test]
-fn download_prune_never_expires_an_unfinished_request() {
-    let at = json!([0, 0, "aaaaaaaaaaaaaaaa"]);
-    let row = json!({"kind": "set", "schema": 2, "name": "download:tv:1399:2:1", "values": {
-        "release": {"value": {"string": "{\"identity\":\"x\"}"}, "at": at},
-        "queuedAt": {"value": {"int": 0}, "at": at},
-        "exhausted": {"value": {"bool": true}, "at": at}}});
-    let states =
-        serde_json::Map::from_iter([("download:tv:1399:2:1".into(), json!("no_working_release"))]);
-    let pruned = den_sync::download_prune(
-        &[row],
-        &states,
-        &serde_json::Map::new(),
-        100 * 365 * 86_400_000,
-    )
-    .unwrap();
-    assert_eq!(pruned["remove"], json!([]));
 }
 
 fn overlay(base: &Value, delta: &Value) -> Value {

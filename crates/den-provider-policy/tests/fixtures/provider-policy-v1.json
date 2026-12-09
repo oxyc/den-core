@@ -1,0 +1,5610 @@
+{
+ "about": "Hand-authored den-provider-policy boundary cases, moved from den-sync's policy-v1.json. Run through `evaluate`.",
+ "cases": [
+  {
+   "name": "download_merge: a removal drops every value stamped before it",
+   "request": {
+    "op": "download_merge",
+    "a": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "b": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "removed": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        2000000,
+        0,
+        "0f1e2d3c4b5a6978"
+       ]
+      }
+     }
+    }
+   },
+   "ok": {
+    "kind": "set",
+    "schema": 2,
+    "name": "download:tv:1399:2:3",
+    "values": {
+     "removed": {
+      "value": {
+       "bool": true
+      },
+      "at": [
+       2000000,
+       0,
+       "0f1e2d3c4b5a6978"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "download_merge: a start written after a removal survives it",
+   "request": {
+    "op": "download_merge",
+    "a": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "removed": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        2000000,
+        0,
+        "0f1e2d3c4b5a6978"
+       ]
+      }
+     }
+    },
+    "b": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.1080p.web.h264-grp.mkv\",\"label\":\"rebecka.s02e03.1080p.web.h264-grp.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        3000000,
+        0,
+        "0f1e2d3c4b5a6978"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        3000000,
+        0,
+        "0f1e2d3c4b5a6978"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 3000000
+       },
+       "at": [
+        3000000,
+        0,
+        "0f1e2d3c4b5a6978"
+       ]
+      }
+     }
+    }
+   },
+   "ok": {
+    "kind": "set",
+    "schema": 2,
+    "name": "download:tv:1399:2:3",
+    "values": {
+     "release": {
+      "value": {
+       "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.1080p.web.h264-grp.mkv\",\"label\":\"rebecka.s02e03.1080p.web.h264-grp.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+      },
+      "at": [
+       3000000,
+       0,
+       "0f1e2d3c4b5a6978"
+      ]
+     },
+     "title": {
+      "value": {
+       "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+      },
+      "at": [
+       3000000,
+       0,
+       "0f1e2d3c4b5a6978"
+      ]
+     },
+     "queuedAt": {
+      "value": {
+       "int": 3000000
+      },
+      "at": [
+       3000000,
+       0,
+       "0f1e2d3c4b5a6978"
+      ]
+     },
+     "removed": {
+      "value": {
+       "bool": true
+      },
+      "at": [
+       2000000,
+       0,
+       "0f1e2d3c4b5a6978"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "download_merge: the same three versions merge the same in the other grouping",
+   "request": {
+    "op": "download_merge",
+    "a": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.1080p.web.h264-grp.mkv\",\"label\":\"rebecka.s02e03.1080p.web.h264-grp.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        3000000,
+        0,
+        "0f1e2d3c4b5a6978"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        3000000,
+        0,
+        "0f1e2d3c4b5a6978"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 3000000
+       },
+       "at": [
+        3000000,
+        0,
+        "0f1e2d3c4b5a6978"
+       ]
+      }
+     }
+    },
+    "b": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "removed": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        2000000,
+        0,
+        "0f1e2d3c4b5a6978"
+       ]
+      }
+     }
+    }
+   },
+   "ok": {
+    "kind": "set",
+    "schema": 2,
+    "name": "download:tv:1399:2:3",
+    "values": {
+     "release": {
+      "value": {
+       "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.1080p.web.h264-grp.mkv\",\"label\":\"rebecka.s02e03.1080p.web.h264-grp.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+      },
+      "at": [
+       3000000,
+       0,
+       "0f1e2d3c4b5a6978"
+      ]
+     },
+     "title": {
+      "value": {
+       "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+      },
+      "at": [
+       3000000,
+       0,
+       "0f1e2d3c4b5a6978"
+      ]
+     },
+     "queuedAt": {
+      "value": {
+       "int": 3000000
+      },
+      "at": [
+       3000000,
+       0,
+       "0f1e2d3c4b5a6978"
+      ]
+     },
+     "removed": {
+      "value": {
+       "bool": true
+      },
+      "at": [
+       2000000,
+       0,
+       "0f1e2d3c4b5a6978"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "download_merge: each value goes to its later stamp, and one only one side has is kept",
+   "request": {
+    "op": "download_merge",
+    "a": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "tried": {
+       "value": {
+        "strings": [
+         "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+         "rebecka.s02e03.1080p.web.h264-grp.mkv"
+        ]
+       },
+       "at": [
+        1600000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "announced": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        1600000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "b": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "tried": {
+       "value": {
+        "strings": [
+         "rebecka.s02e03.2160p.amzn.web-dl.mkv"
+        ]
+       },
+       "at": [
+        1500000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    }
+   },
+   "ok": {
+    "kind": "set",
+    "schema": 2,
+    "name": "download:tv:1399:2:3",
+    "values": {
+     "release": {
+      "value": {
+       "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+      },
+      "at": [
+       1000000,
+       0,
+       "a1b2c3d4e5f60718"
+      ]
+     },
+     "title": {
+      "value": {
+       "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+      },
+      "at": [
+       1000000,
+       0,
+       "a1b2c3d4e5f60718"
+      ]
+     },
+     "queuedAt": {
+      "value": {
+       "int": 1000000
+      },
+      "at": [
+       1000000,
+       0,
+       "a1b2c3d4e5f60718"
+      ]
+     },
+     "tried": {
+      "value": {
+       "strings": [
+        "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+        "rebecka.s02e03.1080p.web.h264-grp.mkv"
+       ]
+      },
+      "at": [
+       1600000,
+       0,
+       "a1b2c3d4e5f60718"
+      ]
+     },
+     "announced": {
+      "value": {
+       "bool": true
+      },
+      "at": [
+       1600000,
+       0,
+       "a1b2c3d4e5f60718"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "download_merge: refuses a row that is not a download",
+   "request": {
+    "op": "download_merge",
+    "a": {
+     "kind": "set",
+     "schema": 2,
+     "name": "prefs",
+     "values": {}
+    },
+    "b": {
+     "kind": "set",
+     "schema": 2,
+     "name": "prefs",
+     "values": {}
+    }
+   },
+   "error": "not_a_download_row"
+  },
+  {
+   "name": "download_status: before any answer a download is starting",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1000000
+   },
+   "ok": {
+    "state": "starting",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: a held-back download is paused until its time, with no answer yet",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "resumeAt": {
+       "value": {
+        "int": 2800000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1060000
+   },
+   "ok": {
+    "state": "paused",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false,
+    "until": 2800000
+   }
+  },
+  {
+   "name": "download_status: progress restarts the stall clock and is written the first time",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1060000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0.25,
+     "bytesPerSecond": 0
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.25,
+     "progressAt": 1060000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": true,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: a download that moved nothing for 20 minutes has stalled",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 2200000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0,
+     "bytesPerSecond": 0
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": true,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: a minute short of 20 it has not",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 2140000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0,
+     "bytesPerSecond": 0
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: failed at the debrid is stalled at once",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1060000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0.3,
+     "bytesPerSecond": 0,
+     "fetch": {
+      "state": "failed",
+      "service": "torbox"
+     }
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": true,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: an empty swarm never restarts the clock, whatever stray rate is reported",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 2200000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0.0001,
+     "bytesPerSecond": 500,
+     "fetch": {
+      "state": "stalled",
+      "seeds": 0,
+      "peers": 0
+     }
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": true,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: an empty swarm at half the stall time is reannounced once",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1600000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0,
+     "bytesPerSecond": 0,
+     "fetch": {
+      "state": "stalled",
+      "seeds": 0,
+      "peers": 0
+     }
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": true,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: and never a second time",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "reannounced": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        1600000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1660000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0,
+     "bytesPerSecond": 0,
+     "fetch": {
+      "state": "stalled",
+      "seeds": 0,
+      "peers": 0
+     }
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: a swarm nobody reported is not reannounced",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1600000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0,
+     "bytesPerSecond": 0
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: no such download inside the start grace is still starting",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1120000,
+    "answer": {
+     "kind": "not_queued"
+    }
+   },
+   "ok": {
+    "state": "starting",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: and past it, not started",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1240000,
+    "answer": {
+     "kind": "not_queued"
+    }
+   },
+   "ok": {
+    "state": "not_started",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: a 404 counts toward the stall clock",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 2200000,
+    "answer": {
+     "kind": "dead"
+    }
+   },
+   "ok": {
+    "state": "not_started",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": true,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: an addon that can't be reached past the grace is unreachable, never a verdict",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1240000,
+    "answer": {
+     "kind": "unknown"
+    }
+   },
+   "ok": {
+    "state": "unreachable",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: a refusal names the service",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1060000,
+    "answer": {
+     "kind": "service_unavailable",
+     "service": "torbox"
+    }
+   },
+   "ok": {
+    "state": "refused",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false,
+    "service": "torbox"
+   }
+  },
+  {
+   "name": "download_status: held back for Play is paused until the time den-scout named",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1060000,
+    "answer": {
+     "kind": "reserved_for_play",
+     "until": 3400000
+    }
+   },
+   "ok": {
+    "state": "paused",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false,
+    "until": 3400000
+   }
+  },
+  {
+   "name": "download_status: a lapsed ticket leaves the state alone and asks for a renewal",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1060000,
+    "answer": {
+     "kind": "ticket_expired"
+    }
+   },
+   "ok": {
+    "state": null,
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false,
+    "renew": true
+   }
+  },
+  {
+   "name": "download_status: ready is announced once",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1060000,
+    "answer": {
+     "kind": "ready"
+    }
+   },
+   "ok": {
+    "state": "ready",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": true
+   }
+  },
+  {
+   "name": "download_status: a download already announced is not announced again",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "announced": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        1060000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "reported": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        1060000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1120000,
+    "answer": {
+     "kind": "ready"
+    }
+   },
+   "ok": {
+    "state": "ready",
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: a download with no working release left says so",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "exhausted": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        2800000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 2860000,
+    "answer": {
+     "kind": "unknown"
+    }
+   },
+   "ok": {
+    "state": "no_working_release",
+    "until": 3754000,
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 1000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: the caller's own clock, ahead of the coarse one in the row, holds off a stall",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "progress": {
+       "value": {
+        "string": "{\"lastProgress\":0.1,\"progressAt\":1100000}"
+       },
+       "at": [
+        1100000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 2300000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0.3,
+     "bytesPerSecond": 0
+    },
+    "clock": {
+     "lastProgress": 0.3,
+     "progressAt": 1500000
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.3,
+     "progressAt": 1500000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: progress is not written again within five minutes of the last write",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "progress": {
+       "value": {
+        "string": "{\"lastProgress\":0.1,\"progressAt\":1100000}"
+       },
+       "at": [
+        1100000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1200000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0.2,
+     "bytesPerSecond": 0
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.2,
+     "progressAt": 1200000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: and is once five minutes have passed",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "progress": {
+       "value": {
+        "string": "{\"lastProgress\":0.1,\"progressAt\":1100000}"
+       },
+       "at": [
+        1100000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1400000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0.2,
+     "bytesPerSecond": 0
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.2,
+     "progressAt": 1400000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": true,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: a release asked for again starts its stall clock at the new add, not at old progress",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 4600000
+       },
+       "at": [
+        4600000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "progress": {
+       "value": {
+        "string": "{\"lastProgress\":0.4,\"progressAt\":1100000}"
+       },
+       "at": [
+        1100000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 4660000,
+    "answer": {
+     "kind": "preparing",
+     "progress": 0.4,
+     "bytesPerSecond": 0
+    }
+   },
+   "ok": {
+    "state": "fetching",
+    "clock": {
+     "lastProgress": 0.4,
+     "progressAt": 4600000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": true,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: an answer of an unknown kind is an error, not a state",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 1060000,
+    "answer": {
+     "kind": "maybe"
+    }
+   },
+   "error": "invalid_answer"
+  },
+  {
+   "name": "download_next: a stalled download moves to the best release not yet tried",
+   "request": {
+    "op": "download_next",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.720p.hdtv.x264-other.mkv",
+      "resolution": "720p",
+      "cached": false,
+      "seeders": 20
+     }
+    ],
+    "resolution": "streams",
+    "complete": true
+   },
+   "ok": {
+    "decision": "next",
+    "index": 1,
+    "candidates": 3,
+    "tried": [
+     "rebecka.s02e03.2160p.amzn.web-dl.mkv"
+    ]
+   }
+  },
+  {
+   "name": "download_next: a cached release comes before a better uncached one",
+   "request": {
+    "op": "download_next",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.720p.hdtv.x264-other.mkv",
+      "resolution": "720p",
+      "cached": true,
+      "seeders": 20
+     }
+    ],
+    "resolution": "streams",
+    "complete": true
+   },
+   "ok": {
+    "decision": "next",
+    "index": 2,
+    "candidates": 3,
+    "tried": [
+     "rebecka.s02e03.2160p.amzn.web-dl.mkv"
+    ]
+   }
+  },
+  {
+   "name": "download_next: every release tried is exhausted",
+   "request": {
+    "op": "download_next",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.720p.hdtv.x264-other.mkv\",\"label\":\"rebecka.s02e03.720p.hdtv.x264-other.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "tried": {
+       "value": {
+        "strings": [
+         "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+         "rebecka.s02e03.1080p.web.h264-grp.mkv"
+        ]
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.720p.hdtv.x264-other.mkv",
+      "resolution": "720p",
+      "cached": false,
+      "seeders": 20
+     }
+    ],
+    "resolution": "streams",
+    "complete": true
+   },
+   "ok": {
+    "decision": "exhausted",
+    "candidates": 3,
+    "tried": [
+     "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+     "rebecka.s02e03.1080p.web.h264-grp.mkv",
+     "rebecka.s02e03.720p.hdtv.x264-other.mkv"
+    ]
+   }
+  },
+  {
+   "name": "download_next: a list a source didn't answer leaves it undecided",
+   "request": {
+    "op": "download_next",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.720p.hdtv.x264-other.mkv\",\"label\":\"rebecka.s02e03.720p.hdtv.x264-other.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "tried": {
+       "value": {
+        "strings": [
+         "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+         "rebecka.s02e03.1080p.web.h264-grp.mkv"
+        ]
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.720p.hdtv.x264-other.mkv",
+      "resolution": "720p",
+      "cached": false,
+      "seeders": 20
+     }
+    ],
+    "resolution": "streams",
+    "complete": false
+   },
+   "ok": {
+    "decision": "undecided",
+    "candidates": 3,
+    "tried": [
+     "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+     "rebecka.s02e03.1080p.web.h264-grp.mkv",
+     "rebecka.s02e03.720p.hdtv.x264-other.mkv"
+    ]
+   }
+  },
+  {
+   "name": "download_next: a release nobody seeds is never moved to",
+   "request": {
+    "op": "download_next",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 0
+     }
+    ],
+    "resolution": "streams",
+    "complete": true
+   },
+   "ok": {
+    "decision": "exhausted",
+    "candidates": 1,
+    "tried": [
+     "rebecka.s02e03.2160p.amzn.web-dl.mkv"
+    ]
+   }
+  },
+  {
+   "name": "download_next: no sources at all is exhausted",
+   "request": {
+    "op": "download_next",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "resolution": "none"
+   },
+   "ok": {
+    "decision": "exhausted",
+    "tried": [
+     "rebecka.s02e03.2160p.amzn.web-dl.mkv"
+    ]
+   }
+  },
+  {
+   "name": "download_next: an unreachable addon decides nothing",
+   "request": {
+    "op": "download_next",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"label\":\"rebecka.s02e03.2160p.amzn.web-dl.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "resolution": "undecided"
+   },
+   "ok": {
+    "decision": "undecided",
+    "tried": [
+     "rebecka.s02e03.2160p.amzn.web-dl.mkv"
+    ]
+   }
+  },
+  {
+   "name": "download_next: the next release passes the dub rule the first did",
+   "request": {
+    "op": "download_next",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"old.release\",\"label\":\"old.release\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"originalLanguage\":\"sv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "releases": [
+     {
+      "identity": "ita",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20,
+      "probed": true,
+      "audioLanguages": [
+       "it"
+      ]
+     },
+     {
+      "identity": "swe",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 20,
+      "probed": true,
+      "audioLanguages": [
+       "swe"
+      ]
+     }
+    ],
+    "resolution": "streams",
+    "complete": true
+   },
+   "ok": {
+    "decision": "next",
+    "index": 1,
+    "candidates": 2,
+    "tried": [
+     "old.release"
+    ]
+   }
+  },
+  {
+   "name": "download_next: a stalled 1080p moves to the next 1080p, not to a cached SD AVI",
+   "request": {
+    "op": "download_next",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:1",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.martinsson.s02e01.1080p.web.h264-grp.mkv\",\"label\":\"rebecka.martinsson.s02e01.1080p.web.h264-grp.mkv\",\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":1,\"mediaId\":70742,\"mediaType\":\"tv\",\"originalLanguage\":\"sv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "releases": [
+     {
+      "identity": "rebecka.martinsson.s02e01.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12
+     },
+     {
+      "identity": "rebecka.martinsson.s02e01.swedish.pdtv.xvid-grp.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.martinsson.s02e01.1080p.web.h265-grp.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 9
+     }
+    ],
+    "resolution": "streams",
+    "complete": true
+   },
+   "ok": {
+    "decision": "next",
+    "index": 2,
+    "candidates": 3,
+    "tried": [
+     "rebecka.martinsson.s02e01.1080p.web.h264-grp.mkv"
+    ]
+   }
+  },
+  {
+   "name": "download_escalate: a good release the debrid now holds is taken, and what is in flight cancelled",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.400p.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.720p.c.mkv",
+      "resolution": "720p",
+      "codec": "h264",
+      "cached": true,
+      "seeders": 4,
+      "sizeBytes": 1200000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 98200000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.1,
+       "bytesPerSecond": 300000
+      }
+     }
+    ],
+    "stage": 0,
+    "stage_at": 98200000,
+    "started_at": 98200000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [
+     "rebecka.s02e01.1080p.a.mkv"
+    ],
+    "capped": false,
+    "decision": "take",
+    "reason": "cached",
+    "stage": 0,
+    "stage_at": 98200000,
+    "take": "rebecka.s02e01.720p.c.mkv"
+   }
+  },
+  {
+   "name": "download_escalate: the first release to finish is kept and the rest cancelled",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.400p.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     },
+     {
+      "identity": "rebecka.s02e01.720p.c.mkv",
+      "resolution": "720p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 4,
+      "sizeBytes": 1200000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 80000000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.3,
+       "etaSeconds": 50000
+      }
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "since": 90000000,
+      "answer": {
+       "kind": "ready"
+      }
+     },
+     {
+      "identity": "rebecka.s02e01.720p.c.mkv",
+      "since": 90000000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.6,
+       "etaSeconds": 2000
+      }
+     }
+    ],
+    "stage": 1,
+    "stage_at": 90000000,
+    "started_at": 80000000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [
+     "rebecka.s02e01.1080p.a.mkv",
+     "rebecka.s02e01.720p.c.mkv"
+    ],
+    "capped": false,
+    "decision": "take",
+    "reason": "finished",
+    "stage": 1,
+    "stage_at": 90000000,
+    "take": "rebecka.s02e01.1080p.b.mkv"
+   }
+  },
+  {
+   "name": "download_escalate: Rebecka S02E01 — a 1080p the debrid projects past 12 hours races the next two, and the cached AVI waits",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.400p.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     },
+     {
+      "identity": "rebecka.s02e01.720p.c.mkv",
+      "resolution": "720p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 4,
+      "sizeBytes": 1200000000
+     },
+     {
+      "identity": "rebecka.s02e01.2160p.d.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 2,
+      "sizeBytes": 14000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.e.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 1,
+      "sizeBytes": 5000000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 98200000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.01,
+       "bytesPerSecond": 60000,
+       "etaSeconds": 50000
+      }
+     }
+    ],
+    "stage": 0,
+    "stage_at": 98200000,
+    "started_at": 98200000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [
+     "rebecka.s02e01.1080p.b.mkv",
+     "rebecka.s02e01.720p.c.mkv"
+    ],
+    "cancel": [],
+    "capped": false,
+    "decision": "add",
+    "stage": 1,
+    "stage_at": 100000000
+   }
+  },
+  {
+   "name": "download_escalate: a projection is not judged in a fetch's first ten minutes",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 99700000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.0,
+       "etaSeconds": 50000
+      }
+     }
+    ],
+    "stage": 0,
+    "stage_at": 99700000,
+    "started_at": 99700000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [],
+    "capped": false,
+    "decision": "wait",
+    "stage": 0,
+    "stage_at": 99700000
+   }
+  },
+  {
+   "name": "download_escalate: a stalled release escalates the same way",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     },
+     {
+      "identity": "rebecka.s02e01.720p.c.mkv",
+      "resolution": "720p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 4,
+      "sizeBytes": 1200000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 97000000,
+      "stalled": true,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.4,
+       "bytesPerSecond": 0
+      }
+     }
+    ],
+    "stage": 0,
+    "stage_at": 97000000,
+    "started_at": 97000000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [
+     "rebecka.s02e01.1080p.b.mkv",
+     "rebecka.s02e01.720p.c.mkv"
+    ],
+    "cancel": [],
+    "capped": false,
+    "decision": "add",
+    "stage": 1,
+    "stage_at": 100000000
+   }
+  },
+  {
+   "name": "download_escalate: with nothing finished four hours on, every remaining release is added",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.400p.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     },
+     {
+      "identity": "rebecka.s02e01.720p.c.mkv",
+      "resolution": "720p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 4,
+      "sizeBytes": 1200000000
+     },
+     {
+      "identity": "rebecka.s02e01.2160p.d.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 2,
+      "sizeBytes": 14000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.e.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 1,
+      "sizeBytes": 5000000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 84000000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.2,
+       "etaSeconds": 30000
+      }
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "since": 85600000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.1,
+       "etaSeconds": 30000
+      }
+     },
+     {
+      "identity": "rebecka.s02e01.720p.c.mkv",
+      "since": 85600000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.1,
+       "etaSeconds": 30000
+      }
+     }
+    ],
+    "stage": 1,
+    "stage_at": 85600000,
+    "started_at": 84000000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [
+     "rebecka.s02e01.1080p.e.mkv",
+     "rebecka.s02e01.2160p.d.mkv"
+    ],
+    "cancel": [],
+    "capped": false,
+    "decision": "add",
+    "stage": 2,
+    "stage_at": 100000000
+   }
+  },
+  {
+   "name": "download_escalate: after the debrid refused an add, nothing more is added for fifteen minutes",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.400p.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     },
+     {
+      "identity": "rebecka.s02e01.720p.c.mkv",
+      "resolution": "720p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 4,
+      "sizeBytes": 1200000000
+     },
+     {
+      "identity": "rebecka.s02e01.2160p.d.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 2,
+      "sizeBytes": 14000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.e.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 1,
+      "sizeBytes": 5000000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 84000000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.2,
+       "etaSeconds": 30000
+      }
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "since": 85600000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.1,
+       "etaSeconds": 30000
+      }
+     },
+     {
+      "identity": "rebecka.s02e01.720p.c.mkv",
+      "since": 85600000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.1,
+       "etaSeconds": 30000
+      }
+     }
+    ],
+    "stage": 2,
+    "stage_at": 99000000,
+    "started_at": 84000000,
+    "capped_at": 99700000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [],
+    "capped": true,
+    "decision": "wait",
+    "stage": 2,
+    "stage_at": 99000000
+   }
+  },
+  {
+   "name": "download_escalate: a day with nothing watchable takes the cached AVI",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.400p.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 13600000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.02,
+       "etaSeconds": 400000
+      }
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "since": 20000000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.01,
+       "etaSeconds": 400000
+      }
+     }
+    ],
+    "stage": 2,
+    "stage_at": 40000000,
+    "started_at": 13600000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [
+     "rebecka.s02e01.1080p.a.mkv",
+     "rebecka.s02e01.1080p.b.mkv"
+    ],
+    "capped": false,
+    "decision": "take",
+    "reason": "fallback",
+    "stage": 2,
+    "stage_at": 40000000,
+    "take": "rebecka.s02e01.400p.avi"
+   }
+  },
+  {
+   "name": "download_escalate: an hour short of a day the cached AVI still waits",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.400p.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 17200000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.02,
+       "etaSeconds": 400000
+      }
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "since": 20000000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.01,
+       "etaSeconds": 400000
+      }
+     }
+    ],
+    "stage": 2,
+    "stage_at": 40000000,
+    "started_at": 17200000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [],
+    "capped": false,
+    "decision": "wait",
+    "stage": 2,
+    "stage_at": 40000000
+   }
+  },
+  {
+   "name": "download_escalate: a failed release is dropped and the next one added",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 99000000,
+      "answer": {
+       "kind": "preparing",
+       "fetch": {
+        "state": "failed"
+       }
+      }
+     }
+    ],
+    "stage": 0,
+    "stage_at": 99000000,
+    "started_at": 99000000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [
+     "rebecka.s02e01.1080p.b.mkv"
+    ],
+    "cancel": [
+     "rebecka.s02e01.1080p.a.mkv"
+    ],
+    "capped": false,
+    "decision": "add",
+    "stage": 0,
+    "stage_at": 99000000
+   }
+  },
+  {
+   "name": "download_escalate: with nothing left to race, the cached AVI is taken at once",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.400p.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 0
+     }
+    ],
+    "in_flight": [],
+    "stage": 0,
+    "stage_at": 99000000,
+    "started_at": 99000000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [],
+    "capped": false,
+    "decision": "take",
+    "reason": "fallback",
+    "stage": 0,
+    "stage_at": 99000000,
+    "take": "rebecka.s02e01.400p.avi"
+   }
+  },
+  {
+   "name": "download_escalate: with nothing in flight, nothing to race and nothing cached, the download is exhausted",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 99000000,
+      "answer": {
+       "kind": "dead"
+      }
+     }
+    ],
+    "stage": 0,
+    "stage_at": 99000000,
+    "started_at": 99000000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [
+     "rebecka.s02e01.1080p.a.mkv"
+    ],
+    "capped": false,
+    "decision": "exhausted",
+    "stage": 0,
+    "stage_at": 99000000
+   }
+  },
+  {
+   "name": "download_escalate: in flight and well, it waits",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 97000000,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.5,
+       "etaSeconds": 3000
+      }
+     }
+    ],
+    "stage": 0,
+    "stage_at": 97000000,
+    "started_at": 97000000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [],
+    "capped": false,
+    "decision": "wait",
+    "stage": 0,
+    "stage_at": 97000000
+   }
+  },
+  {
+   "name": "download_escalate: the caller's stall verdict is the stall rule for its release",
+   "request": {
+    "op": "download_escalate",
+    "releases": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12,
+      "sizeBytes": 3000000000
+     },
+     {
+      "identity": "rebecka.s02e01.1080p.b.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 6,
+      "sizeBytes": 2000000000
+     }
+    ],
+    "in_flight": [
+     {
+      "identity": "rebecka.s02e01.1080p.a.mkv",
+      "since": 98500000,
+      "stalled": false,
+      "answer": {
+       "kind": "preparing",
+       "progress": 0.0,
+       "bytesPerSecond": 0
+      }
+     }
+    ],
+    "stage": 0,
+    "stage_at": 98500000,
+    "started_at": 98500000,
+    "now": 100000000
+   },
+   "ok": {
+    "add": [],
+    "cancel": [],
+    "capped": false,
+    "decision": "wait",
+    "stage": 0,
+    "stage_at": 98500000
+   }
+  },
+  {
+   "name": "download_cancel_safe: a release no other download names may be cancelled",
+   "request": {
+    "op": "download_cancel_safe",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"show.s02.1080p.mkv\",\"label\":\"show.s02.1080p.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Show\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "rows": [
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:tv:1399:2:3",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"show.s02.1080p.mkv\",\"label\":\"show.s02.1080p.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Show\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 1000000
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:tv:1399:2:4",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"show.s02e04.mkv\",\"label\":\"show.s02e04.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":4,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Show\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 1000000
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "download_cancel_safe: a sibling episode of the same pack blocks it, whatever its state",
+   "request": {
+    "op": "download_cancel_safe",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"show.s02.1080p.mkv\",\"label\":\"show.s02.1080p.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Show\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "rows": [
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:tv:1399:2:3",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"show.s02.1080p.mkv\",\"label\":\"show.s02.1080p.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Show\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 1000000
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:tv:1399:2:4",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"show.s02.1080p.mkv\",\"label\":\"show.s02.1080p.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":4,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Show\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 1000000
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "announced": {
+        "value": {
+         "bool": true
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "ok": false
+  },
+  {
+   "name": "download_cancel_safe: a sibling that ran out of releases, or was removed, does not",
+   "request": {
+    "op": "download_cancel_safe",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:1399:2:3",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"show.s02.1080p.mkv\",\"label\":\"show.s02.1080p.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Show\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "rows": [
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:tv:1399:2:4",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"show.s02.1080p.mkv\",\"label\":\"show.s02.1080p.mkv\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":4,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Show\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 1000000
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "exhausted": {
+        "value": {
+         "bool": true
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:tv:1399:2:5",
+      "values": {
+       "removed": {
+        "value": {
+         "bool": true
+        },
+        "at": [
+         1000001,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "download_cancel_safe: a race release another episode races too is not cancelled",
+   "request": {
+    "op": "download_cancel_safe",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:1",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"identity\":\"rebecka.s02e01.1080p.b.mkv\",\"label\":\"rebecka.s02e01.1080p.b.mkv\",\"url\":\"/scout/p/b1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "race": {
+       "value": {
+        "string": "{\"entries\":[{\"identity\":\"rebecka.s02.1080p.pack.mkv\",\"label\":\"rebecka.s02.1080p.pack.mkv\",\"queuedAt\":1000000,\"url\":\"/scout/p/p1\"}],\"stage\":1,\"stageAt\":1000000,\"startedAt\":1000000}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":1,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "rows": [
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:tv:70742:2:2",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"identity\":\"rebecka.s02e02.1080p.a.mkv\",\"label\":\"rebecka.s02e02.1080p.a.mkv\",\"url\":\"/scout/p/a2\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "race": {
+        "value": {
+         "string": "{\"entries\":[{\"identity\":\"rebecka.s02.1080p.pack.mkv\",\"label\":\"rebecka.s02.1080p.pack.mkv\",\"queuedAt\":1000000,\"url\":\"/scout/p/p2\"}],\"stage\":1,\"stageAt\":1000000,\"startedAt\":1000000}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":2,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 1000000
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     }
+    ],
+    "identity": "rebecka.s02.1080p.pack.mkv"
+   },
+   "ok": false
+  },
+  {
+   "name": "download_cancel_safe: a race release no other download names may be cancelled",
+   "request": {
+    "op": "download_cancel_safe",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:1",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"identity\":\"rebecka.s02e01.1080p.b.mkv\",\"label\":\"rebecka.s02e01.1080p.b.mkv\",\"url\":\"/scout/p/b1\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "race": {
+       "value": {
+        "string": "{\"entries\":[{\"identity\":\"rebecka.s02e01.720p.c.mkv\",\"label\":\"rebecka.s02e01.720p.c.mkv\",\"queuedAt\":1000000,\"url\":\"/scout/p/c1\"}],\"stage\":1,\"stageAt\":1000000,\"startedAt\":1000000}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":1,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 1000000
+       },
+       "at": [
+        1000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "rows": [
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:tv:70742:2:2",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"identity\":\"rebecka.s02e02.1080p.a.mkv\",\"label\":\"rebecka.s02e02.1080p.a.mkv\",\"url\":\"/scout/p/a2\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":2,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 1000000
+        },
+        "at": [
+         1000000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     }
+    ],
+    "identity": "rebecka.s02e01.720p.c.mkv"
+   },
+   "ok": true
+  },
+  {
+   "name": "download_prune: unfinished requests persist; watched ready history ages out",
+   "request": {
+    "op": "download_prune",
+    "now": 200000000,
+    "rows": [
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:movie:1:-1:-1",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"movie:1:-1:-1\",\"label\":\"movie:1:-1:-1\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         0,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+        },
+        "at": [
+         0,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 0
+        },
+        "at": [
+         0,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "announced": {
+        "value": {
+         "bool": true
+        },
+        "at": [
+         1000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:movie:2:-1:-1",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"movie:2:-1:-1\",\"label\":\"movie:2:-1:-1\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         199040000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+        },
+        "at": [
+         199040000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 199040000
+        },
+        "at": [
+         199040000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:movie:3:-1:-1",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"movie:3:-1:-1\",\"label\":\"movie:3:-1:-1\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         199040000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+        },
+        "at": [
+         199040000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 199040000
+        },
+        "at": [
+         199040000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "reported": {
+        "value": {
+         "bool": true
+        },
+        "at": [
+         199100000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:movie:4:-1:-1",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"movie:4:-1:-1\",\"label\":\"movie:4:-1:-1\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         0,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+        },
+        "at": [
+         0,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 0
+        },
+        "at": [
+         0,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:movie:5:-1:-1",
+      "values": {
+       "removed": {
+        "value": {
+         "bool": true
+        },
+        "at": [
+         5,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     }
+    ],
+    "states": {
+     "download:movie:2:-1:-1": "not_started",
+     "download:movie:3:-1:-1": "not_started",
+     "download:movie:4:-1:-1": "fetching"
+    },
+    "watched": {
+     "download:movie:1:-1:-1": true
+    }
+   },
+   "ok": {
+    "remove": [
+     "download:movie:1:-1:-1"
+    ]
+   }
+  },
+  {
+   "name": "download_prune: a ready, unwatched download outlives the old two-day limit",
+   "request": {
+    "op": "download_prune",
+    "now": 200000000,
+    "rows": [
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:movie:6:-1:-1",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"movie:6:-1:-1\",\"label\":\"movie:6:-1:-1\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         0,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+        },
+        "at": [
+         0,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 0
+        },
+        "at": [
+         0,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     }
+    ],
+    "states": {
+     "download:movie:6:-1:-1": "ready"
+    }
+   },
+   "ok": {
+    "remove": []
+   }
+  },
+  {
+   "name": "download_prune: a recently ready download remains visible once watched",
+   "request": {
+    "op": "download_prune",
+    "now": 200000000,
+    "rows": [
+     {
+      "kind": "set",
+      "schema": 2,
+      "name": "download:tv:1399:2:3",
+      "values": {
+       "release": {
+        "value": {
+         "string": "{\"cached\":false,\"identity\":\"tv:1399:2:3\",\"label\":\"tv:1399:2:3\",\"sizeBytes\":4000000000,\"url\":\"/scout/p/t1\"}"
+        },
+        "at": [
+         199990000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "title": {
+        "value": {
+         "string": "{\"episode\":3,\"mediaId\":1399,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+        },
+        "at": [
+         199990000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       },
+       "queuedAt": {
+        "value": {
+         "int": 199990000
+        },
+        "at": [
+         199990000,
+         0,
+         "a1b2c3d4e5f60718"
+        ]
+       }
+      }
+     }
+    ],
+    "states": {
+     "download:tv:1399:2:3": "ready"
+    },
+    "watched": {
+     "download:tv:1399:2:3": true
+    }
+   },
+   "ok": {
+    "remove": []
+   }
+  },
+  {
+   "name": "rank_releases: the badge names what Play gets — a cached 1080p over an uncached 4K",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "a",
+      "resolution": "1080p",
+      "cached": true
+     },
+     {
+      "identity": "b",
+      "resolution": "2160p",
+      "cached": false
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 0,
+    "pick": 0
+   }
+  },
+  {
+   "name": "rank_releases: with nothing cached the whole set stands",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "c",
+      "resolution": "720p",
+      "cached": false
+     },
+     {
+      "identity": "d",
+      "resolution": "2160p",
+      "cached": false
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 1,
+    "pick": 0
+   }
+  },
+  {
+   "name": "rank_releases: unreported readiness is never read as slow",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "e",
+      "resolution": "720p"
+     },
+     {
+      "identity": "f",
+      "resolution": "2160p"
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 1,
+    "pick": 0
+   }
+  },
+  {
+   "name": "rank_releases: a runt a fraction of its siblings' size sinks",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "runt-4k",
+      "resolution": "2160p",
+      "cached": false,
+      "sizeBytes": 125000000
+     },
+     {
+      "identity": "full-a",
+      "resolution": "1080p",
+      "cached": false,
+      "sizeBytes": 2000000000
+     },
+     {
+      "identity": "full-b",
+      "resolution": "1080p",
+      "cached": false,
+      "sizeBytes": 2000000000
+     },
+     {
+      "identity": "full-c",
+      "resolution": "1080p",
+      "cached": false,
+      "sizeBytes": 3000000000
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     1,
+     2,
+     3,
+     0
+    ],
+    "best": 1,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: an unseeded release is neither the badge nor the download",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "dead-4k",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 0
+     },
+     {
+      "identity": "alive-1080",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 8
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     1,
+     0
+    ],
+    "best": 1,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: a proven dub sinks below the title's own language",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "ita-4k",
+      "resolution": "2160p",
+      "cached": false,
+      "probed": true,
+      "audioLanguages": [
+       "it"
+      ]
+     },
+     {
+      "identity": "swe-1080",
+      "resolution": "1080p",
+      "cached": false,
+      "probed": true,
+      "audioLanguages": [
+       "sv"
+      ]
+     }
+    ],
+    "original": "sv"
+   },
+   "ok": {
+    "order": [
+     1,
+     0
+    ],
+    "best": 1,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: with no language to judge against nothing is a dub",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "ita-4k",
+      "resolution": "2160p",
+      "cached": false,
+      "probed": true,
+      "audioLanguages": [
+       "it"
+      ]
+     },
+     {
+      "identity": "swe-1080",
+      "resolution": "1080p",
+      "cached": false,
+      "probed": true,
+      "audioLanguages": [
+       "sv"
+      ]
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 0,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: the viewer's own language is wanted too, and untagged audio is the original",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "ita",
+      "resolution": "2160p",
+      "cached": false,
+      "probed": true,
+      "audioLanguages": [
+       "ita"
+      ]
+     },
+     {
+      "identity": "untagged",
+      "resolution": "2160p",
+      "cached": false,
+      "probed": true,
+      "audioLanguages": [
+       "ru"
+      ],
+      "untaggedAudioTracks": 1
+     },
+     {
+      "identity": "unprobed",
+      "resolution": "2160p",
+      "cached": false,
+      "audioLanguages": [
+       "ru"
+      ]
+     }
+    ],
+    "original": "sv",
+    "preferred": "it"
+   },
+   "ok": {
+    "order": [
+     0,
+     1,
+     2
+    ],
+    "best": 0,
+    "pick": 0
+   }
+  },
+  {
+   "name": "rank_releases: within one tier the best picture wins",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "hd",
+      "resolution": "1080p",
+      "cached": true
+     },
+     {
+      "identity": "uhd",
+      "resolution": "2160p",
+      "cached": true
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 1,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: Dolby Vision over HDR over neither, at one resolution",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "sdr",
+      "resolution": "2160p",
+      "cached": true
+     },
+     {
+      "identity": "hdr",
+      "resolution": "2160p",
+      "cached": true,
+      "hdr": true
+     },
+     {
+      "identity": "dv",
+      "resolution": "2160p",
+      "cached": true,
+      "dolbyVision": true
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1,
+     2
+    ],
+    "best": 2,
+    "pick": 2
+   }
+  },
+  {
+   "name": "rank_releases: software decode and 3D sink, and the addon's order holds within a tier",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "av1",
+      "resolution": "2160p",
+      "cached": true,
+      "codec": "AV1"
+     },
+     {
+      "identity": "hevc",
+      "resolution": "1080p",
+      "cached": true,
+      "codec": "x265"
+     },
+     {
+      "identity": "3d",
+      "resolution": "1080p",
+      "cached": true,
+      "threeD": true
+     },
+     {
+      "identity": "h264",
+      "resolution": "1080p",
+      "cached": true,
+      "codec": "h264"
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     1,
+     3,
+     2,
+     0
+    ],
+    "best": 1,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: a download's first pick takes a cached release over a higher-ranked uncached one",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.720p.hdtv.x264-other.mkv",
+      "resolution": "720p",
+      "cached": true,
+      "seeders": 20
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     1,
+     0
+    ],
+    "best": 1,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: an addon that reports no readiness doesn't outrank a cached release for a download",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.720p.hdtv.x264-other.mkv",
+      "resolution": "720p",
+      "cached": true,
+      "seeders": 20
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 0,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: with nothing cached a download's pick is the badge's release",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.720p.hdtv.x264-other.mkv",
+      "resolution": "720p",
+      "cached": false,
+      "seeders": 20
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1,
+     2
+    ],
+    "best": 1,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: a tried release is never a download's pick",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 20
+     }
+    ],
+    "tried": [
+     "rebecka.s02e03.2160p.amzn.web-dl.mkv"
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 0,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: Rebecka Martinsson S02E01 — a download takes an uncached 1080p over a cached SD AVI, which Play still takes",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "rebecka.martinsson.s02e01.swedish.pdtv.xvid-grp.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 3
+     },
+     {
+      "identity": "rebecka.martinsson.s02e01.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 12
+     },
+     {
+      "identity": "rebecka.martinsson.s02e01.1080p.web.h265-grp.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "cached": false,
+      "seeders": 9
+     }
+    ],
+    "original": "sv"
+   },
+   "ok": {
+    "order": [
+     0,
+     1,
+     2
+    ],
+    "best": 0,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: a good cached release beats an uncached better picture",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.1080p.web-dl.dv.h265-grp.mkv",
+      "resolution": "1080p",
+      "codec": "hevc",
+      "dolbyVision": true,
+      "cached": false,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-grp.mkv",
+      "resolution": "1080p",
+      "codec": "h264",
+      "cached": true,
+      "seeders": 20
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     1,
+     0
+    ],
+    "best": 1,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: with no good release cached, a well-seeded uncached 4K is raced before a cached SD",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.480p.web.h264-grp.mkv",
+      "resolution": "480p",
+      "codec": "h264",
+      "cached": true,
+      "seeders": 20
+     },
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 20
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 0,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: a cached XviD waits for the fallback while an uncached SD the TV decodes is raced",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.dvdrip.xvid-grp.avi",
+      "resolution": "480p",
+      "cached": true,
+      "seeders": 4
+     },
+     {
+      "identity": "rebecka.s02e03.480p.web.h264-grp.mkv",
+      "resolution": "480p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 4
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 0,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: an AVI file sinks for a download by its filename alone, at any resolution",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "5d41402abc4b2a76b9719d911017c592aa000001",
+      "filename": "Rebecka.Martinsson.S02E03.1080p.HDTV.avi",
+      "resolution": "1080p",
+      "cached": true,
+      "seeders": 20
+     },
+     {
+      "identity": "5d41402abc4b2a76b9719d911017c592aa000002",
+      "filename": "Rebecka.Martinsson.S02E03.720p.HDTV.x264.mkv",
+      "resolution": "720p",
+      "codec": "h264",
+      "cached": false,
+      "seeders": 20
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1
+    ],
+    "best": 0,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: with nothing cached, a download starts the release that should arrive soonest",
+   "request": {
+    "op": "rank_releases",
+    "releases": [
+     {
+      "identity": "rebecka.s02e03.2160p.amzn.web-dl.mkv",
+      "resolution": "2160p",
+      "cached": false,
+      "seeders": 1,
+      "sizeBytes": 20000000000
+     },
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-a.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 2,
+      "sizeBytes": 6000000000
+     },
+     {
+      "identity": "rebecka.s02e03.1080p.web.h264-b.mkv",
+      "resolution": "1080p",
+      "cached": false,
+      "seeders": 1,
+      "sizeBytes": 4000000000
+     }
+    ]
+   },
+   "ok": {
+    "order": [
+     0,
+     1,
+     2
+    ],
+    "best": 0,
+    "pick": 1
+   }
+  },
+  {
+   "name": "rank_releases: an empty list picks nothing",
+   "request": {
+    "op": "rank_releases",
+    "releases": []
+   },
+   "ok": {
+    "order": [],
+    "best": null,
+    "pick": null
+   }
+  },
+  {
+   "name": "download_retry: an episode a season pass found nothing for searches again after about 15 minutes",
+   "request": {
+    "op": "download_retry",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:5",
+     "values": {
+      "title": {
+       "value": {
+        "string": "{\"episode\":5,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 5000000
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "exhausted": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 5600000
+   },
+   "ok": {
+    "due": false,
+    "at": 5819000,
+    "attempt": 0
+   }
+  },
+  {
+   "name": "download_retry: at its time the search is due",
+   "request": {
+    "op": "download_retry",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:5",
+     "values": {
+      "title": {
+       "value": {
+        "string": "{\"episode\":5,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 5000000
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "exhausted": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 5819000
+   },
+   "ok": {
+    "due": true,
+    "at": 5819000,
+    "attempt": 0
+   }
+  },
+  {
+   "name": "download_retry: each search that finds nothing waits twice as long",
+   "request": {
+    "op": "download_retry",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:5",
+     "values": {
+      "title": {
+       "value": {
+        "string": "{\"episode\":5,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 5000000
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "exhausted": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "retries": {
+       "value": {
+        "int": 1
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 5819000
+   },
+   "ok": {
+    "due": false,
+    "at": 7106000,
+    "attempt": 1
+   }
+  },
+  {
+   "name": "download_retry: the wait settles at about 6 hours and never gives up",
+   "request": {
+    "op": "download_retry",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:5",
+     "values": {
+      "title": {
+       "value": {
+        "string": "{\"episode\":5,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 5000000
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "exhausted": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "retries": {
+       "value": {
+        "int": 7
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 5819000
+   },
+   "ok": {
+    "due": false,
+    "at": 27896000,
+    "attempt": 7
+   }
+  },
+  {
+   "name": "download_retry: an episode that hasn't aired waits for its air date",
+   "request": {
+    "op": "download_retry",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:5",
+     "values": {
+      "title": {
+       "value": {
+        "string": "{\"airDate\":900000000,\"episode\":5,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 5000000
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "exhausted": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 5819000
+   },
+   "ok": {
+    "due": false,
+    "at": 900000000,
+    "attempt": 0
+   }
+  },
+  {
+   "name": "download_retry: a download with a release left is not searched again",
+   "request": {
+    "op": "download_retry",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:5",
+     "values": {
+      "release": {
+       "value": {
+        "string": "{\"cached\":false,\"identity\":\"rebecka.martinsson.s02e05.1080p.web-dlrip.viruseproject.mkv\",\"label\":\"Rebecka.Martinsson.S02E05.1080p.WEB-DLRip.ViruseProject.mkv\",\"sizeBytes\":8400000000,\"url\":\"/scout/p/t5\"}"
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "title": {
+       "value": {
+        "string": "{\"episode\":5,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 5000000
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 5819000
+   },
+   "error": "not_exhausted"
+  },
+  {
+   "name": "download_status: a wanted episode with no release says when it searches next",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:5",
+     "values": {
+      "title": {
+       "value": {
+        "string": "{\"episode\":5,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 5000000
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "exhausted": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 5600000
+   },
+   "ok": {
+    "state": "no_working_release",
+    "until": 5819000,
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 5000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false
+   }
+  },
+  {
+   "name": "download_status: a wanted episode that hasn't aired is awaiting its air date",
+   "request": {
+    "op": "download_status",
+    "row": {
+     "kind": "set",
+     "schema": 2,
+     "name": "download:tv:70742:2:5",
+     "values": {
+      "title": {
+       "value": {
+        "string": "{\"airDate\":900000000,\"episode\":5,\"mediaId\":70742,\"mediaType\":\"tv\",\"season\":2,\"title\":\"Rebecka Martinsson\"}"
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "queuedAt": {
+       "value": {
+        "int": 5000000
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      },
+      "exhausted": {
+       "value": {
+        "bool": true
+       },
+       "at": [
+        5000000,
+        0,
+        "a1b2c3d4e5f60718"
+       ]
+      }
+     }
+    },
+    "now": 5600000
+   },
+   "ok": {
+    "state": "awaiting_air",
+    "until": 900000000,
+    "clock": {
+     "lastProgress": 0.0,
+     "progressAt": 5000000
+    },
+    "stalled": false,
+    "reannounce": false,
+    "write_progress": false,
+    "report": false,
+    "announce": false
+   }
+  }
+ ]
+}

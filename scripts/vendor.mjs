@@ -16,7 +16,8 @@ const inputs = ['Cargo.toml', 'Cargo.lock', ...files(join(root, 'crates')).map((
   'Swift/Package.swift', 'web/index.js', 'web/index.d.ts', 'web/lifecycle.js', 'web/lifecycle.d.ts',
   'web/startup.js', 'web/startup.d.ts', 'web/deferred.js', 'web/deferred.d.ts', 'web/assistant.js', 'web/assistant.d.ts',
   'web/recovery.js', 'web/recovery.d.ts', 'web-tizen3/index.js', 'web-tizen3/index.d.ts'];
-inputs.push('LICENSE');
+inputs.push('LICENSE', 'THIRD-PARTY-LICENSES.md', 'about.toml', 'scripts/cargo-features.mjs',
+  'scripts/third-party-licenses.mjs');
 const sources = Object.fromEntries(inputs.sort().map((file) => [file, sha(readFileSync(join(root, file)))]));
 const sourceDigest = sha(JSON.stringify(sources));
 function lockVersion(name) {
@@ -28,15 +29,20 @@ function lockVersion(name) {
 }
 const uniffi = lockVersion('uniffi');
 const wasmBindgen = lockVersion('wasm-bindgen');
+// Each build's record of the Cargo features it resolved (scripts/cargo-features.mjs). It goes into SOURCE.json,
+// not beside the artifacts.
+const FEATURES = 'cargo-features.json';
 function copy(source, target) {
   mkdirSync(dirname(target), { recursive: true });
-  cpSync(join(root, source), target, { recursive: true });
+  cpSync(join(root, source), target, { recursive: true, filter: (file) => !file.endsWith(`/${FEATURES}`) });
 }
-function manifest(target) {
+const cargoFeatures = (dir) => JSON.parse(readFileSync(join(root, dir, FEATURES), 'utf8'));
+function manifest(target, features) {
   const artifacts = Object.fromEntries(files(target).filter((f) => !f.endsWith('/SOURCE.json'))
     .map((file) => [relative(target, file), sha(readFileSync(file))]));
   writeFileSync(join(target, 'SOURCE.json'), JSON.stringify({ schema: 1, crate: 'den-sync', version: '0.1.0',
-    rust: '1.95.0', uniffi, wasmBindgen, sourceDigest, sources, artifacts }, null, 2) + '\n');
+    rust: '1.95.0', uniffi, wasmBindgen, cargoFeatures: features, sourceDigest, sources, artifacts }, null, 2)
+    + '\n');
 }
 function canonicalPath(target) {
   let existing = resolve(target);
@@ -89,7 +95,8 @@ export function vendor({
   tizen3 = process.env.DEN_TIZEN3_VENDOR,
 } = {}) {
   tizen3 ??= join(dirname(web), 'den-core-tizen3');
-  const required = ['Swift/Package.swift', 'Swift/Sources', 'Swift/Artifacts', 'LICENSE',
+  const required = ['Swift/Package.swift', 'Swift/Sources', 'Swift/Artifacts', 'LICENSE', 'THIRD-PARTY-LICENSES.md',
+    `Swift/Artifacts/${FEATURES}`, `web/generated/${FEATURES}`, `web-tizen3/generated/${FEATURES}`,
     'web/index.js', 'web/index.d.ts', 'web/lifecycle.js', 'web/lifecycle.d.ts', 'web/startup.js', 'web/startup.d.ts',
     'web/deferred.js', 'web/deferred.d.ts', 'web/assistant.js', 'web/assistant.d.ts',
     'web/recovery.js', 'web/recovery.d.ts',
@@ -104,12 +111,13 @@ export function vendor({
   rmSync(native, { recursive: true, force: true });
   for (const name of ['Package.swift', 'Sources', 'Artifacts']) copy(`Swift/${name}`, join(native, name));
   copy('LICENSE', join(native, 'LICENSE'));
+  copy('THIRD-PARTY-LICENSES.md', join(native, 'THIRD-PARTY-LICENSES.md'));
   // The golden cases travel with the binary, as they already do for the web. Kept beside it rather than copied
   // into the client's own tests, so the manifest covers them and the two cannot drift apart unnoticed.
   for (const fixture of ['policy-v1.json', 'profiles-v1.json', 'preferences-v1.json']) {
     copy(`crates/den-sync/tests/fixtures/${fixture}`, join(native, fixture));
   }
-  manifest(native);
+  manifest(native, cargoFeatures('Swift/Artifacts'));
 
   rmSync(web, { recursive: true, force: true });
   for (const name of ['index.js', 'index.d.ts', 'lifecycle.js', 'lifecycle.d.ts', 'startup.js', 'startup.d.ts',
@@ -123,15 +131,17 @@ export function vendor({
     }
   }
   copy('LICENSE', join(web, 'LICENSE'));
+  copy('THIRD-PARTY-LICENSES.md', join(web, 'THIRD-PARTY-LICENSES.md'));
   // policy-v4 too: den-edge replays it through the TV artifact it builds from this source.
   for (const fixture of ['policy-v1.json', 'policy-v4.json', 'profiles-v1.json', 'preferences-v1.json']) {
     copy(`crates/den-sync/tests/fixtures/${fixture}`, join(web, fixture));
   }
-  manifest(web);
+  manifest(web, cargoFeatures('web/generated'));
 
   rmSync(tizen3, { recursive: true, force: true });
   for (const name of ['index.js', 'index.d.ts']) copy(`web-tizen3/${name}`, join(tizen3, name));
   copy('web-tizen3/generated/den_core.js', join(tizen3, 'generated/den_core.js'));
+  copy('THIRD-PARTY-LICENSES.md', join(tizen3, 'THIRD-PARTY-LICENSES.md'));
   const artifacts = Object.fromEntries(files(tizen3)
     .map((file) => [relative(tizen3, file), sha(readFileSync(file))]));
   writeFileSync(join(tizen3, 'SOURCE.json'), JSON.stringify({
@@ -142,6 +152,7 @@ export function vendor({
     binaryen: 133,
     rustflags: '-Zunstable-options -Cpanic=immediate-abort -C target-feature=-reference-types,-multivalue',
     excludes: ['assistant'],
+    cargoFeatures: cargoFeatures('web-tizen3/generated'),
     artifacts,
   }, null, 2) + '\n');
 }

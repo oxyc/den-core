@@ -36,13 +36,24 @@ function checkManifest(dir) {
     sha(readFileSync(join(root, 'crates/den-sync/tests/fixtures/profiles-v1.json'))));
   assert.equal(manifest.artifacts['preferences-v1.json'],
     sha(readFileSync(join(root, 'crates/den-sync/tests/fixtures/preferences-v1.json'))));
+  assert.equal(manifest.artifacts['THIRD-PARTY-LICENSES.md'], sha(readFileSync(join(root, 'THIRD-PARTY-LICENSES.md'))));
+  checkFeatures(manifest.cargoFeatures);
   return manifest;
+}
+// Every build links den-sync and no crate of Hearth's provider policy.
+function checkFeatures(records) {
+  assert.ok(Object.keys(records).length > 0);
+  for (const [module, { crates }] of Object.entries(records)) {
+    assert.ok(crates['den-sync'], module);
+    assert.equal(crates['den-provider-policy'], undefined, module);
+  }
 }
 function checkTizen3(dir, sourceManifest) {
   const manifest = JSON.parse(readFileSync(join(dir, 'SOURCE.json')));
   assert.equal(manifest.sourceDigest, sourceManifest.sourceDigest);
   assert.equal(manifest.binaryen, 133);
   assert.deepEqual(manifest.artifacts, hashes(dir, false));
+  checkFeatures(manifest.cargoFeatures);
   return manifest;
 }
 
@@ -95,7 +106,8 @@ try {
   // Exercise the destructive case against an isolated source tree: without source/destination preflight this
   // would delete its populated crates directory after already deleting protectedNative.
   const isolatedSource = join(cleanRoom, 'isolated-source');
-  for (const source of ['Cargo.toml', 'Cargo.lock', 'package.json', 'package-lock.json', 'LICENSE', 'crates', 'bindings', 'scripts',
+  for (const source of ['Cargo.toml', 'Cargo.lock', 'package.json', 'package-lock.json', 'LICENSE',
+    'THIRD-PARTY-LICENSES.md', 'about.toml', 'crates', 'bindings', 'scripts',
     'Swift/Package.swift', 'web/index.js', 'web/index.d.ts', 'web/lifecycle.js', 'web/lifecycle.d.ts',
     'web/startup.js', 'web/startup.d.ts',
     'web/deferred.js', 'web/deferred.d.ts', 'web/assistant.js', 'web/assistant.d.ts',
@@ -109,6 +121,9 @@ try {
   mkdirSync(join(isolatedSource, 'web/generated'), { recursive: true });
   mkdirSync(join(isolatedSource, 'web-tizen3/generated'), { recursive: true });
   writeFileSync(join(isolatedSource, 'web-tizen3/generated/den_core.js'), 'isolated artifact');
+  for (const dir of ['Swift/Artifacts', 'web/generated', 'web-tizen3/generated']) {
+    writeFileSync(join(isolatedSource, dir, 'cargo-features.json'), '{}');
+  }
   for (const module of ['den_core', 'den_core_startup', 'den_core_deferred', 'den_core_assistant', 'den_core_recovery']) {
     for (const suffix of ['.js', '.d.ts', '_bg.wasm', '_bg.wasm.d.ts']) {
       writeFileSync(join(isolatedSource, 'web/generated', `${module}${suffix}`), 'isolated artifact');

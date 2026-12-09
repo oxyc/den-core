@@ -1,14 +1,22 @@
-//! The download queue both clients share (den-spec library-v4 §17): one `set:download:<content>` settings row per
-//! download, and the rules every client runs on it — the merge, what a poll answer means, which release a stalled
+//! The retired library-v4 download queue (den-spec library-v4 §17): one `set:download:<content>` settings row per
+//! download, and the rules Hearth runs on it — the merge, what a poll answer means, which release a stalled
 //! download moves on to, what is pruned, and the release ranking that picks the first one.
 //!
-//! The queue's live figures (percent, rate, ETA, the swarm) are never synced: each client asks den-scout itself. So
+//! The queue's live figures (percent, rate, ETA, the swarm) are never synced: they are asked of den-scout. So
 //! nothing here reads a clock or a network; the poll answer, the row and `now` arrive as inputs.
 
-use crate::jobs::is_legacy_download as is_download;
-use crate::media::canonical;
-use crate::wire::{stamp, Stamp};
+use den_sync::{language_key as canonical, Stamp};
 use serde_json::{json, Map, Value};
+
+fn is_download(name: &str) -> bool {
+    name.starts_with("download:")
+}
+
+fn stamp(value: &Value) -> Result<Stamp, String> {
+    let at: Stamp = serde_json::from_value(value.clone()).map_err(|_| "invalid_stamp")?;
+    at.validate()?;
+    Ok(at)
+}
 
 /// A download that moved nothing for this long moves on to the next release (the TV's `stallLimit`).
 const STALL_LIMIT: i64 = 20 * 60_000;
@@ -49,7 +57,7 @@ pub fn download_merge(a: &Value, b: &Value) -> Result<Value, String> {
     if !a["name"].as_str().is_some_and(is_download) {
         return Err("not_a_download_row".into());
     }
-    crate::wire::merge(a, b)
+    den_sync::merge(a, b)
 }
 
 // ---- reading a row ----------------------------------------------------------------------------------------------
@@ -989,22 +997,8 @@ pub fn rank_releases(
 
 #[cfg(test)]
 mod tests {
-    use super::{canonical, rank_releases};
+    use super::rank_releases;
     use serde_json::json;
-
-    #[test]
-    fn languages_match_across_code_forms() {
-        for code in ["sv", "swe", "SV", "Swedish", "sv-SE"] {
-            assert_eq!(canonical(code), "sv", "{code}");
-        }
-        assert_eq!(canonical("pob"), "pt");
-        assert_eq!(canonical("no"), "nb");
-        assert_eq!(canonical("nn-NO"), "nb");
-        assert_eq!(canonical("hrv"), "hr");
-        assert_eq!(canonical("ces"), canonical("cze"));
-        // A code with no two-letter form here stands as itself.
-        assert_eq!(canonical("fil"), "fil");
-    }
 
     /// The runt threshold is a quarter of the MEDIAN size among the candidates — so one release whose
     /// `sizeBytes` is actually a season pack's total (den-scout, before it probes the resolved file, may

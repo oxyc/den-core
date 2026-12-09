@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/den-sync",
+    "crates/den-provider-policy",
     "crates/den-store",
     "crates/den-assistant",
     "bindings/native",

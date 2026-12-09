@@ -30,13 +30,11 @@ fn opaque(value: Option<&Value>) -> Option<&str> {
 fn timestamp(value: Option<&Value>) -> Option<u64> {
     value
         .and_then(Value::as_u64)
-        .filter(|value| *value <= crate::wire::MAX_SAFE_INTEGER)
+        .filter(|value| *value <= den_sync::MAX_SAFE_INTEGER)
 }
 
 fn deterministic_id(prefix: &str, cutover: &str, source: &str) -> String {
-    let digest = Sha256::digest(crate::library_v4::jcs::jcs(&json!([
-        prefix, cutover, source
-    ])));
+    let digest = Sha256::digest(den_sync::jcs(&json!([prefix, cutover, source])));
     format!("{prefix}_{}", hex(&digest[..8]))
 }
 
@@ -353,7 +351,7 @@ pub fn convert(input: &Value) -> Result<Value, String> {
             "adoptionId":adoption_id,
         }));
     }
-    let receipt_hash = hex(&Sha256::digest(crate::library_v4::jcs::jcs(&Value::Array(
+    let receipt_hash = hex(&Sha256::digest(den_sync::jcs(&Value::Array(
         receipts.clone(),
     ))));
     Ok(json!({
