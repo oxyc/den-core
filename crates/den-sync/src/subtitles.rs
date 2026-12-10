@@ -3,7 +3,7 @@
 //!
 //! Read from `Value`s rather than derived types, as `sources` is, so the web modules carry no visitor per field.
 
-use crate::media::canonical;
+use crate::media::{canonical, filename_languages};
 use serde_json::{json, Map, Value};
 
 const INVALID: &str = "invalid_request";
@@ -34,8 +34,10 @@ fn list<'a>(object: &'a Map<String, Value>, name: &str) -> Result<&'a [Value], S
 
 /// One of the file's own subtitle tracks (or any a client lists as its own): its tag and roles.
 struct Embedded {
-    /// Canonical; empty for an untagged track.
+    /// Canonical; an untagged track carries the language `untagged_language` reads it as, else empty.
     language: String,
+    /// The language is read from the release rather than tagged, so a tagged track of it ranks first.
+    assumed: bool,
     forced: bool,
     hearing_impaired: bool,
     commentary: bool,
@@ -51,10 +53,29 @@ struct External {
     hash_match: bool,
 }
 
-fn embedded(value: &Value) -> Result<Embedded, String> {
+/// The language an untagged own track (no tag, `und` or `unknown`) is read as: English, unless the release's file
+/// name names other languages and not English. Then it is the one it names, or stays untagged when it names several.
+fn untagged_language(filename: Option<&str>) -> String {
+    let named = filename.map(filename_languages).unwrap_or_default();
+    match named.as_slice() {
+        [] => "en".into(),
+        _ if named.iter().any(|l| l == "en") => "en".into(),
+        [only] => only.clone(),
+        _ => String::new(),
+    }
+}
+
+fn embedded(value: &Value, untagged: &str) -> Result<Embedded, String> {
     let track = value.as_object().ok_or(INVALID)?;
+    let tagged = canonical(text(track, "language")?.unwrap_or("").trim());
+    let assumed = matches!(tagged.as_str(), "" | "und" | "unknown");
     Ok(Embedded {
-        language: canonical(text(track, "language")?.unwrap_or("")),
+        language: if assumed {
+            untagged.to_string()
+        } else {
+            tagged
+        },
+        assumed: assumed && !untagged.is_empty(),
         forced: flag(track, "forced")?,
         hearing_impaired: flag(track, "hearing_impaired")?,
         commentary: flag(track, "commentary")?,
@@ -104,6 +125,9 @@ fn embedded_rank(track: &Embedded, dub: bool) -> i64 {
     }
     if track.bitmap {
         score -= 5;
+    }
+    if track.assumed {
+        score -= 2;
     }
     if track.default {
         score += 1;
@@ -163,8 +187,10 @@ fn language(
 ///
 /// Request: `language` and `explicit` (the viewer's setting; `explicit` with no language is Off), `viewer` (their
 /// languages, the first one decides; English without one), `audio` (the language heard; untagged is taken as the
-/// title's `original`), `embedded` and `external` (the tracks), and `settled` (the add-on lookup for this source has
-/// finished). Among the tracks of the chosen language a forced or partial one is a candidate only in a dub, where it
+/// title's `original`), `embedded` and `external` (the tracks), `settled` (the add-on lookup for this source has
+/// finished) and `filename` (the release's file name). An own track without a language tag is English unless the
+/// file name names another language (`untagged_language`); a tagged track of the same language ranks above it.
+/// Among the tracks of the chosen language a forced or partial one is a candidate only in a dub, where it
 /// ranks first; otherwise full, then hearing-impaired, a commentary last. The file's own track wins a tie with a
 /// download: it needs no network and is already in sync.
 pub fn pick(input: &Map<String, Value>) -> Result<Value, String> {
@@ -185,9 +211,10 @@ pub fn pick(input: &Map<String, Value>) -> Result<Value, String> {
             break;
         }
     }
+    let untagged = untagged_language(text(input, "filename")?);
     let embedded = list(input, "embedded")?
         .iter()
-        .map(embedded)
+        .map(|track| embedded(track, &untagged))
         .collect::<Result<Vec<_>, _>>()?;
     let external = list(input, "external")?
         .iter()

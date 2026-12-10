@@ -91,9 +91,96 @@ pub fn canonical(code: &str) -> String {
     base
 }
 
+/// Release-name words that name a language. Full names come from `COMMON`; these are the scene tags and the
+/// ISO 639-2 codes releases write. Three-letter codes that are also everyday words or names ("dan", "fin", "nor",
+/// "may", "per", "est") are left out: a title is more likely to hold the word than the tag.
+const RELEASE_TAGS: [(&str, &[&str]); 31] = [
+    ("eng", &["en"]),
+    ("ita", &["it"]),
+    ("ger", &["de"]),
+    ("deu", &["de"]),
+    ("fre", &["fr"]),
+    ("fra", &["fr"]),
+    ("vostfr", &["fr"]),
+    ("vff", &["fr"]),
+    ("vfq", &["fr"]),
+    ("truefrench", &["fr"]),
+    ("subfrench", &["fr"]),
+    ("spa", &["es"]),
+    ("esp", &["es"]),
+    ("castellano", &["es"]),
+    ("latino", &["es"]),
+    ("swe", &["sv"]),
+    ("rus", &["ru"]),
+    ("jpn", &["ja"]),
+    ("kor", &["ko"]),
+    ("chi", &["zh"]),
+    ("pol", &["pl"]),
+    ("por", &["pt"]),
+    ("dublado", &["pt"]),
+    ("tur", &["tr"]),
+    ("hun", &["hu"]),
+    ("cze", &["cs"]),
+    ("heb", &["he"]),
+    ("dut", &["nl"]),
+    ("flemish", &["nl"]),
+    ("ukr", &["uk"]),
+    ("nordic", &["sv", "da", "nb", "fi"]),
+];
+
+/// The languages a release's file name names, canonical and in order of appearance: a language's English name
+/// ("German"), a scene tag ("NORDiC", "VOSTFR") or an ISO 639-2 code ("ITA"), each as a whole word between the
+/// name's separators.
+pub fn filename_languages(name: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for word in name.split(|c: char| !c.is_alphanumeric()) {
+        let word = word.to_lowercase();
+        let codes: Vec<&str> = match RELEASE_TAGS.iter().find(|(tag, _)| *tag == word) {
+            Some((_, codes)) => codes.to_vec(),
+            None => COMMON
+                .iter()
+                .filter(|(_, language)| *language == word)
+                .map(|(code, _)| *code)
+                .collect(),
+        };
+        for code in codes {
+            if !found.iter().any(|f| f == code) {
+                found.push(code.to_string());
+            }
+        }
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
-    use super::canonical;
+    use super::{canonical, filename_languages};
+
+    #[test]
+    fn release_names_name_their_languages() {
+        let none: Vec<String> = Vec::new();
+        assert_eq!(
+            filename_languages(
+                "Brothers.S01E08.On.the.Road.Again.Again.2160p.Apple.TV+.WEB-DL.DDP.5.1.Atmos.DV.H.265-BlackTV.mkv"
+            ),
+            none
+        );
+        assert_eq!(
+            filename_languages("Dark.S01E01.GERMAN.1080p.WEB.x264.mkv"),
+            ["de"]
+        );
+        assert_eq!(
+            filename_languages("Movie.2020.iTA.ENG.1080p.mkv"),
+            ["it", "en"]
+        );
+        assert_eq!(
+            filename_languages("Movie 2020 NORDiC 1080p"),
+            ["sv", "da", "nb", "fi"]
+        );
+        assert_eq!(filename_languages("Movie.2020.VOSTFR.mkv"), ["fr"]);
+        // Words that are tags only by coincidence stay words.
+        assert_eq!(filename_languages("Dan.in.Real.Life.2007.Fin.mkv"), none);
+    }
 
     #[test]
     fn languages_match_across_code_forms() {
