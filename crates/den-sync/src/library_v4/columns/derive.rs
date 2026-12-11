@@ -110,6 +110,8 @@ pub(super) struct Episode<'a> {
     pub resume: Option<&'a Progress>,
     pub watched_at: Option<u64>,
     pub plays: Vec<(i64, u64)>,
+    /// The progress register's viewing, 0 with no progress (the viewing `watch::episode_state` reports).
+    pub viewing: u64,
 }
 
 pub(super) fn episode(r: &Register, floor: i64, now: i64) -> Episode<'_> {
@@ -130,16 +132,19 @@ pub(super) fn episode(r: &Register, floor: i64, now: i64) -> Episode<'_> {
             .or_else(|| plays.last())
             .map(|(_, at)| *at),
         plays,
+        viewing,
     }
 }
 
-/// One episode's projected `v2 ep` row (den-edge `episodeRow`): progress value, its time, device, seconds, playing.
+/// One episode's projected `v2 ep` row (den-edge `episodeRow`): progress value, its time, device, seconds, playing,
+/// and the viewing the progress sits in.
 pub(super) struct Row {
     pub value: f64,
     pub at: i64,
     pub by: u32,
     pub seconds: Option<f64>,
     pub playing: Option<bool>,
+    pub viewing: u64,
 }
 
 pub(super) fn row(e: &Episode) -> Row {
@@ -150,6 +155,7 @@ pub(super) fn row(e: &Episode) -> Row {
             by: p.at.map_or(EMPTY, |a| a.d),
             seconds: p.seconds,
             playing: p.playing,
+            viewing: e.viewing,
         },
         None => Row {
             value: if e.watched { 1.0 } else { 0.0 },
@@ -157,6 +163,7 @@ pub(super) fn row(e: &Episode) -> Row {
             by: EMPTY,
             seconds: None,
             playing: None,
+            viewing: e.viewing,
         },
     }
 }

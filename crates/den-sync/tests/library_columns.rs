@@ -270,6 +270,73 @@ fn the_assistant_lists_are_the_projections() {
     }
 }
 
+/// A season watched through by timeless flags, its first episode started again and left part-way in viewing 1: every
+/// path from the documents to Continue Watching offers that episode, not the next season's. Home's `marks.viewing`
+/// column is what a client weighs the mark with; without it the rule judges the mark by position and offers S2E1.
+#[test]
+fn a_rewatch_behind_timeless_flags_resumes_from_the_documents() {
+    let h = |n: i64| NOW - n * 3_600_000;
+    let flagged = json!({"imported": true, "plays": {}, "cleared": null});
+    let documents = vec![
+        json!({"format": 4, "kind": "title", "title": {"type": "tv", "id": 1399},
+            "status": {"value": "inProgress", "at": st(h(1))}}),
+        json!({"format": 4, "kind": "season", "title": {"type": "tv", "id": 1399}, "season": 1, "seasonReset": null,
+        "episodes": {
+            "1": {"progress": {"value": 0.4, "at": st(h(1)), "viewing": 1, "seconds": 300},
+                  "imported": false, "plays": {"0": h(40)}, "cleared": null},
+            "2": flagged, "3": flagged,
+        }}),
+    ];
+    let layouts = json!({"1399": {"seasons": [{"season": 1, "episodes": 3}, {"season": 2, "episodes": 8}],
+        "last_aired": {"season": 2, "episode": 1}}});
+    let columns = index(&documents);
+
+    // Home: the mark carries its viewing, the season's other episodes are flags.
+    let home = columns.home(NOW).to_json();
+    assert_eq!(home["marks.season"], json!([1.0]));
+    assert_eq!(home["marks.episode"], json!([1.0]));
+    assert_eq!(home["marks.viewing"], json!([1.0]));
+    assert_eq!(home["flags.episode"], json!([3.0]));
+    // What a client builds from those columns, with and without the viewing.
+    let int = |column: &str| json!(home[column][0].as_f64().unwrap() as i64);
+    let entry = |viewing: Option<Value>| {
+        let mut mark = json!({"season": int("marks.season"), "episode": int("marks.episode"),
+            "fraction": home["marks.fraction"][0], "at": int("marks.at")});
+        if let Some(viewing) = viewing {
+            mark["viewing"] = viewing;
+        }
+        ok(&evaluate(
+            &json!({"op": "continue_entry", "mark": mark, "finished": null,
+                "flag": {"season": int("flags.season"), "episode": int("flags.episode")},
+                "seasons": layouts["1399"]["seasons"], "last_aired": layouts["1399"]["last_aired"],
+                "dismissed_at": null})
+            .to_string(),
+        ))
+    };
+    let answer = entry(Some(int("marks.viewing")));
+    assert_eq!(answer["action"], "resume", "{answer}");
+    assert_eq!(answer["episode"], json!({"season": 1, "episode": 1}));
+    let without = entry(None);
+    assert_eq!(without["action"], "next", "{without}");
+    assert_eq!(without["episode"], json!({"season": 2, "episode": 1}));
+
+    // The assistant's Continue row, from the index and from the documents: the same digest, and a resume of S1E1.
+    let lists = columns.assistant(NOW, &ColumnsLayouts::read(&layouts).unwrap());
+    let row = lists["continue"][0].clone();
+    assert_eq!(row, json!(["tv", 1399, "resume", 1, 1, 0.4, h(1)]));
+    let request = |extra: Value| {
+        let mut r = json!({"op": "assistant_projection", "library": "4c1b7a0e9d3f2c8b5a6e1d0f7c3b9a2e",
+            "head": 1, "random": "00".repeat(32), "now": NOW});
+        for (k, v) in extra.as_object().unwrap() {
+            r[k] = v.clone();
+        }
+        ok(&evaluate(&r.to_string()))
+    };
+    let from_documents = request(json!({"documents": documents, "layouts": layouts}));
+    assert_eq!(from_documents["counts"]["continue"], 1);
+    assert_eq!(request(json!({"lists": lists})), from_documents);
+}
+
 #[test]
 fn pending_is_pending_targets_v4() {
     let fixture: Value = serde_json::from_str(include_str!("fixtures/policy-v4.json")).unwrap();

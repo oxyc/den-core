@@ -9,7 +9,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 
 /** The workspace crates `cargo build <selection>` links for `target`, each with its resolved features. */
 export function cargoFeatures(target, selection) {
-  const tree = execFileSync('cargo', ['tree', '--locked', '-e', 'normal', '--target', target, '--prefix', 'none',
+  // Uncoloured whatever CARGO_TERM_COLOR says: an escape around the `(*)` repeat marker would stay in the features.
+  const tree = execFileSync('cargo', ['tree', '--color', 'never', '--locked', '-e', 'normal', '--target', target, '--prefix', 'none',
     '--format', '{p}|{f}', ...selection], { cwd: root, encoding: 'utf8' });
   const crates = {};
   for (const line of tree.split('\n')) {

@@ -89,6 +89,7 @@ struct Mark {
     at: i64,
     seconds: Option<f64>,
     playing: Option<bool>,
+    viewing: u64,
     by: u32,
 }
 
@@ -298,6 +299,7 @@ impl Columns {
                 at: e.at,
                 seconds: e.seconds,
                 playing: e.playing,
+                viewing: e.viewing,
                 by: e.by,
             };
             match series.latest {
@@ -326,7 +328,7 @@ impl Columns {
     /// Lists, each `media` (0 film, 1 series) and `id`: `owned`, `watched`, `watchlist` (newest addition first),
     /// `standings` (+ `standing`, by key), `weighted` (+ `weight`, `at`), `seeds.watched`, `seeds.watchlisted`, `shelf`,
     /// `required`; and Continue's library: `records` (+ `status`, `progress`, `progress_at`, `seconds`, `playing`, `by`,
-    /// `added_at`), `marks` (+ `season`, `episode`, `fraction`, `at`, `seconds`, `playing`, `by`), `flags` (+ `season`,
+    /// `added_at`), `marks` (+ `season`, `episode`, `fraction`, `at`, `seconds`, `playing`, `viewing`, `by`), `flags` (+ `season`,
     /// `episode`), `dismissed` (+ `at`). `playing` is 0/1, `NaN` when unknown.
     pub fn home(&self, now: i64) -> Answer {
         let strings = &self.strings;
@@ -741,7 +743,7 @@ impl Columns {
 
 fn put_marks(answer: &mut Answer, list: &str, marks: &[&Mark], strings: &super::read::Strings) {
     let mut keys = Keys::default();
-    let mut cols: [Vec<f64>; 6] = Default::default();
+    let mut cols: [Vec<f64>; 7] = Default::default();
     let mut by = Vec::new();
     for m in marks {
         keys.push(true, m.id);
@@ -752,15 +754,18 @@ fn put_marks(answer: &mut Answer, list: &str, marks: &[&Mark], strings: &super::
             m.at as f64,
             nan(m.seconds),
             flag(m.playing),
+            m.viewing as f64,
         ]) {
             column.push(value);
         }
         by.push(strings.get(m.by).to_owned());
     }
     keys.put(answer, list);
-    for (name, column) in ["season", "episode", "fraction", "at", "seconds", "playing"]
-        .iter()
-        .zip(cols)
+    for (name, column) in [
+        "season", "episode", "fraction", "at", "seconds", "playing", "viewing",
+    ]
+    .iter()
+    .zip(cols)
     {
         answer.put(&format!("{list}.{name}"), Column::Numbers(column));
     }
