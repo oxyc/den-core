@@ -154,7 +154,7 @@ fn download_prune_caps_live_rows() {
     );
 }
 
-/// A ready row outlives any age at all once it has no watched state behind it — den#202's owner-reported
+/// A ready row outlives any age at all once it has no watched state behind it — a reported
 /// bug was `download_prune` aging a ready row out on a timer, which clears it from the Downloads page before
 /// anyone has actually watched the episode or film it fetched.
 #[test]

@@ -62,9 +62,9 @@ The assistant ops (den-spec `wire/assistant-v1.md`) are a second module, `assist
 Production CSP must allow `'wasm-unsafe-eval'`, not general JS eval. Offline use requires the binary to be
 available in the browser cache or already initialized; there is no embedded fallback.
 
-With `den`, `den-edge`, and `den-core` sibling workspaces, `bash scripts/build-bindings.sh --vendor`
-mechanically copies packages into `den/Vendor/DenCore`, `den-edge/web/src/vendor/den-core`, and
-`den-edge/web/src/vendor/den-core-tizen3`.
+`bash scripts/build-bindings.sh --vendor` mechanically copies packages into the client checkouts beside this one
+(by default `../den/Vendor/DenCore` for the Apple apps and `../den-edge/web/src/vendor/den-core` for Den Web; set
+`DEN_NATIVE_VENDOR`, `DEN_WEB_VENDOR` and `DEN_TIZEN3_VENDOR` to put them elsewhere).
 **Client builds use those checked-in artifacts, not a sibling checkout, Rust installation, or CDN.**
 Each package's `SOURCE.json` pins source/dependency hashes, tool versions, every artifact hash, and
 (`cargoFeatures`) the workspace crates each build linked with the Cargo features they resolved. Each package also
@@ -77,10 +77,10 @@ symbols are stripped in packaging; original build outputs remain under `target`.
 
 Clients check in what this repo builds, so after a change that reaches a binding, rebuild and vendor it:
 
-1. Install the tools above, with `den`, `den-edge` and `den-core` as sibling checkouts.
+1. Install the tools above, with the client checkouts you are updating beside this one (or the `DEN_*_VENDOR`
+   variables pointing at their vendor directories).
 2. `bash scripts/build-bindings.sh --vendor` builds the native and WASM packages, copies them into the clients'
-   vendor directories (`DEN_NATIVE_VENDOR`, `DEN_WEB_VENDOR` and `DEN_TIZEN3_VENDOR` override where) and runs the
-   clean-room check, `node scripts/test-vendor.mjs`.
+   vendor directories and runs the clean-room check, `node scripts/test-vendor.mjs`.
 3. Commit the result in each client, naming the den-core commit it came from. Regenerate both packages together;
    a package's `SOURCE.json` records the source digest it was built from.
 

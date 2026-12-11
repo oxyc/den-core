@@ -623,7 +623,7 @@ fn a_random_sequence_over_the_big_library_is_the_old_ops() {
     }
 }
 
-/// A TV's first sync of den#580's library (500 series of four four-episode seasons, 500 films): every episode and film
+/// A TV's first sync of a large library (500 series of four four-episode seasons, 500 films): every episode and film
 /// staged as a write over documents that start empty, in season order, as `LibraryLog.stageV4` and `filmDocument`
 /// make them.
 fn first_sync() -> Vec<Value> {

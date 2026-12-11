@@ -339,7 +339,7 @@ fn a_store_v1_file_reads_its_franchise_as_a_list_of_one() {
     );
 }
 
-/// A title's production companies, and which of them are iconic studios (oxyc/den#132).
+/// A title's production companies, and which of them are iconic studios.
 ///
 /// tv:10 credits HBO Films alone, which the writer files under HBO's own item: a reader that looked a
 /// title's companies up by the studio's item rather than through `entities` would find no studio for it.
@@ -419,7 +419,7 @@ fn a_store_without_the_studio_sections_has_no_iconic_studios() {
     assert_eq!(studios.get(0), None);
 }
 
-/// Directors, creators and writers, kept apart (oxyc/den#135): `makers` is their union and cannot say
+/// Directors, creators and writers, kept apart: `makers` is their union and cannot say
 /// which is which. The fixture's movie:1 has a director and a writer, and tv:10 credits the same person
 /// as its creator, so a reader that swapped two role lists fails here.
 #[test]
@@ -531,8 +531,8 @@ fn entity_imdb_ids_read_as_the_vectors_say() {
     }
 }
 
-/// Every section #135 added is optional: a store without them has no roles, awards or IMDb ids, and
-/// says so with empty answers rather than an error. store-v1 predates them all.
+/// The role, award and IMDb-id sections are optional: a store without them says so with empty answers
+/// rather than an error. store-v1 predates them all.
 #[test]
 fn a_store_without_the_search_sections_reads_them_as_empty() {
     let (bytes, _) = fixture_or_fail!("store-v1");
@@ -565,7 +565,7 @@ fn a_store_without_the_search_sections_reads_them_as_empty() {
     assert!(store.entity_imdb_ids().expect("absent is empty").is_empty());
 }
 
-/// People's traits (oxyc/den#136): the fixture holds a gender beyond male and female, two citizenships,
+/// People's traits: the fixture holds a gender beyond male and female, two citizenships,
 /// a birth known to the decade, a death to the month, and a writer born and dead before the common era.
 /// The trait values are entities, so they are compared by Q-id.
 #[test]
@@ -1050,7 +1050,7 @@ fn rows_are_sorted_by_packed_key_and_findable() {
 /// `card_poster` is store-v1's one OPTIONAL section, and this pins both halves of that.
 ///
 /// The producer stopped writing it: a poster path is licensed vendor content and the store is a public
-/// artifact (oxyc/den#118). So a reader must answer "no posters" rather than fail — and the failure that
+/// artifact. So a reader must answer "no posters" rather than fail — and the failure that
 /// gates this is not hypothetical. den-atlas read the section alongside the title and the year with `?`,
 /// which meant a store without it produced no cards at all, and a caller that turned the error into an
 /// empty map: browse rows empty, search with no display titles, `/health` green.
