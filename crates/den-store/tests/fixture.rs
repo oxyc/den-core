@@ -531,8 +531,8 @@ fn entity_imdb_ids_read_as_the_vectors_say() {
     }
 }
 
-/// Every later section (roles, awards, IMDb ids) is optional: a store without them has no roles, awards or IMDb ids, and
-/// says so with empty answers rather than an error. store-v1 predates them all.
+/// The role, award and IMDb-id sections are optional: a store without them says so with empty answers
+/// rather than an error. store-v1 predates them all.
 #[test]
 fn a_store_without_the_search_sections_reads_them_as_empty() {
     let (bytes, _) = fixture_or_fail!("store-v1");

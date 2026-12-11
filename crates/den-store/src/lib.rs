@@ -634,8 +634,8 @@ impl<'a> Store<'a> {
         Ok(OtherVersions { rows, kinds })
     }
 
-    /// Jev's More Like This scores: per anchor title, the candidates the cascade weighed, each with Jev's overall Noul as a probability. Sparse and not symmetric; an anchor with no
-    /// scores answers none.
+    /// Jev's More Like This scores: per anchor title, the candidates the cascade weighed, each with Jev's
+    /// overall Noul as a probability. Sparse and not symmetric; an anchor with no scores answers none.
     ///
     /// The `jev_like_*` sections are OPTIONAL and written together: a store with none of them has no
     /// scores, which is an empty answer and not an error. Some of them, a score array that does not match
