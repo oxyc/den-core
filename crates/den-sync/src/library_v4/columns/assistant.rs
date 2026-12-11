@@ -126,7 +126,7 @@ impl Columns {
             let id = by_season[0].id;
             let title = series_title(id);
             let deleted = title.is_some_and(|t| is_true(&t.deleted));
-            let mut latest: Option<(i64, u64, u64, f64)> = None;
+            let mut latest: Option<(i64, u64, u64, f64, u64)> = None;
             let mut finished: Option<(i64, u64, u64)> = None;
             let mut flag: Option<(u64, u64)> = None;
             for s in by_season {
@@ -142,8 +142,12 @@ impl Columns {
                         Some((season, r.episode)),
                     );
                     let mark = match (e.resume, &r.progress) {
-                        (Some(p), _) => Some((p.at.map_or(0, |a| a.t), p.value.unwrap_or(0.0))),
-                        (None, Some(p)) if e.watched => Some((p.at.map_or(0, |a| a.t), 1.0)),
+                        (Some(p), _) => {
+                            Some((p.at.map_or(0, |a| a.t), p.value.unwrap_or(0.0), p.viewing))
+                        }
+                        (None, Some(p)) if e.watched => {
+                            Some((p.at.map_or(0, |a| a.t), 1.0, p.viewing))
+                        }
                         (None, None) if e.watched => {
                             if flag.is_none_or(|f| (season, r.episode) > f) {
                                 flag = Some((season, r.episode));
@@ -152,9 +156,9 @@ impl Columns {
                         }
                         _ => None,
                     };
-                    if let Some((at, fraction)) = mark {
+                    if let Some((at, fraction, viewing)) = mark {
                         if latest.is_none_or(|l| at > l.0) {
-                            latest = Some((at, season, r.episode, fraction));
+                            latest = Some((at, season, r.episode, fraction, viewing));
                         }
                         if watched(fraction) && finished.is_none_or(|f| (at, season, r.episode) > f)
                         {
@@ -168,11 +172,12 @@ impl Columns {
             }
             let (seasons, last_aired) = layouts.seasons(id);
             let input = ContinueInput {
-                mark: latest.map(|(at, season, episode, fraction)| ContinueMark {
+                mark: latest.map(|(at, season, episode, fraction, viewing)| ContinueMark {
                     season: season as i64,
                     episode: episode as i64,
                     fraction,
                     at,
+                    viewing: viewing as i64,
                 }),
                 finished: finished.map(|(at, season, episode)| Finished {
                     season: season as i64,

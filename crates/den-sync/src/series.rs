@@ -264,6 +264,10 @@ pub struct ContinueMark {
     pub episode: i64,
     pub fraction: f64,
     pub at: i64,
+    /// Which viewing of the episode the mark sits in (`wire/library-v3.md` §7): above 0 the episode was already
+    /// watched and has been started again.
+    #[serde(default)]
+    pub viewing: i64,
 }
 
 /// What Continue Watching should do with one series.
@@ -275,6 +279,9 @@ pub struct ContinueMark {
 ///   reading that alone concludes nothing is finished and drops a series being actively watched.
 /// - Most recently, not furthest: rewatching E1 after an autoplay ran on through E2 unwatched continues at E2,
 ///   and an episode left part-way after that resumes even when it is earlier than something finished.
+/// - A watched episode started again resumes, though the rest of its season is watched with no time. A season
+///   known only by bare flags has no time to weigh the mark against, and judging it by position alone sent a
+///   rewatch of S1E1 to S2E1.
 /// - A bare watched flag counts. A tracker pull writes nothing else, so a series watched through SIMKL or on
 ///   another device was watched everywhere except the row whose job is to offer its next episode.
 /// - The resume floor suppresses a *resume*, not the series: when the front carries it further, it still
@@ -317,11 +324,13 @@ pub fn continue_entry(input: &ContinueInput) -> Value {
             season: mark.season,
             episode: mark.episode,
         };
-        // Touched after the front was finished; with no time for the front, past it.
+        // Touched after the front was finished; with no time for the front, past it. A mark in a later viewing
+        // is the exception to position: the episode was already watched when it was started again, so the
+        // timeless front it sits behind was there first, and the viewer is part-way through a rewatch.
         let ahead = match (front, front_time) {
             (None, _) => true,
             (Some(_), Some(time)) => mark.at > time,
-            (Some(f), None) => (f.season, f.episode) < (at.season, at.episode),
+            (Some(f), None) => (f.season, f.episode) < (at.season, at.episode) || mark.viewing > 0,
         };
         if resumable(mark.fraction) && ahead {
             return json!({

@@ -2191,6 +2191,25 @@
    }
   },
   {
+   "name": "a watched episode started again resumes though a flag sits ahead of it",
+   "request": {
+    "op": "continue_entry",
+    "mark": {"season": 1, "episode": 1, "fraction": 0.5, "at": 1000, "viewing": 1},
+    "finished": null,
+    "flag": {"season": 1, "episode": 6},
+    "seasons": [{"season": 1, "episodes": 6}, {"season": 2, "episodes": 4}],
+    "last_aired": null,
+    "dismissed_at": null
+   },
+   "ok": {
+    "action": "resume",
+    "code": "resume",
+    "episode": {"season": 1, "episode": 1},
+    "fraction": 0.5,
+    "reason": "resuming where it was left"
+   }
+  },
+  {
    "name": "a title marked watched is still offered when the layout is known",
    "request": {
     "op": "continue_entry",
