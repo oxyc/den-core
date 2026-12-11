@@ -198,7 +198,7 @@ pub fn lists(lib: &Library, now: i64) -> Result<Lists, String> {
         let deleted = title.is_some_and(|t| is_true(t, "deleted"));
         // The three summaries `continue_entry` asks for: the mark touched last, the one finished last, the furthest
         // watched with no mark of its own.
-        let mut latest: Option<(i64, u64, u64, f64)> = None;
+        let mut latest: Option<(i64, u64, u64, f64, u64)> = None;
         let mut finished: Option<(i64, u64, u64)> = None;
         let mut flag: Option<(u64, u64)> = None;
         for (season, document) in by_season {
@@ -225,12 +225,15 @@ pub fn lists(lib: &Library, now: i64) -> Result<Lists, String> {
                     Some((
                         stamp(&resume["at"]).map(|s| s.0).unwrap_or(0),
                         resume["value"].as_f64().unwrap_or(0.0),
+                        resume["viewing"].as_u64().unwrap_or(0),
                     ))
                 } else if state["watched"] == true {
                     match register.get("progress").filter(|p| !p.is_null()) {
-                        Some(progress) => {
-                            Some((stamp(&progress["at"]).map(|s| s.0).unwrap_or(0), 1.0))
-                        }
+                        Some(progress) => Some((
+                            stamp(&progress["at"]).map(|s| s.0).unwrap_or(0),
+                            1.0,
+                            progress["viewing"].as_u64().unwrap_or(0),
+                        )),
                         None => {
                             if flag.is_none_or(|f| (*season, episode) > f) {
                                 flag = Some((*season, episode));
@@ -241,9 +244,9 @@ pub fn lists(lib: &Library, now: i64) -> Result<Lists, String> {
                 } else {
                     None
                 };
-                if let Some((at, fraction)) = mark {
+                if let Some((at, fraction, viewing)) = mark {
                     if latest.is_none_or(|l| at > l.0) {
-                        latest = Some((at, *season, episode, fraction));
+                        latest = Some((at, *season, episode, fraction, viewing));
                     }
                     if watched(fraction) && finished.is_none_or(|f| (at, *season, episode) > f) {
                         finished = Some((at, *season, episode));
@@ -265,7 +268,7 @@ pub fn lists(lib: &Library, now: i64) -> Result<Lists, String> {
             .and_then(|t| at_of(t.get("dismissed")));
         let coord = |c: Option<(u64, u64)>| c.map(|(s, e)| json!({"season": s, "episode": e}));
         let input: ContinueInput = serde_json::from_value(json!({
-            "mark": latest.map(|(at, s, e, f)| json!({"season": s, "episode": e, "fraction": f, "at": at})),
+            "mark": latest.map(|(at, s, e, f, v)| json!({"season": s, "episode": e, "fraction": f, "at": at, "viewing": v})),
             "finished": finished.map(|(at, s, e)| json!({"season": s, "episode": e, "at": at})),
             "flag": coord(flag),
             "seasons": layout.map_or(json!([]), |l| l["seasons"].clone()),
