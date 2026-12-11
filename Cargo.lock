@@ -394,7 +394,7 @@ dependencies = [
 
 [[package]]
 name = "den-assistant"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "aes-gcm",
  "ed25519-dalek",
@@ -411,7 +411,7 @@ dependencies = [
 
 [[package]]
 name = "den-core-native"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "den-sync",
  "serde_json",
@@ -420,7 +420,7 @@ dependencies = [
 
 [[package]]
 name = "den-core-web"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "den-sync",
  "serde_json",
@@ -429,7 +429,7 @@ dependencies = [
 
 [[package]]
 name = "den-core-web-assistant"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "den-sync",
  "wasm-bindgen",
@@ -437,7 +437,7 @@ dependencies = [
 
 [[package]]
 name = "den-core-web-deferred"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "den-sync",
  "wasm-bindgen",
@@ -445,7 +445,7 @@ dependencies = [
 
 [[package]]
 name = "den-core-web-recovery"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "den-sync",
  "wasm-bindgen",
@@ -453,7 +453,7 @@ dependencies = [
 
 [[package]]
 name = "den-core-web-startup"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "den-sync",
  "wasm-bindgen",
@@ -461,14 +461,14 @@ dependencies = [
 
 [[package]]
 name = "den-core-web-tizen3"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "den-sync",
 ]
 
 [[package]]
 name = "den-provider-policy"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "den-sync",
  "serde",
@@ -478,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "den-store"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "serde_json",
  "zerocopy",
@@ -486,7 +486,7 @@ dependencies = [
 
 [[package]]
 name = "den-sync"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "argon2",
  "den-assistant",
