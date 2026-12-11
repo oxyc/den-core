@@ -1,4 +1,4 @@
-//! "New episode" and "Coming up" (den#566): which series a viewer follows, which followed series has an episode out
+//! "New episode" and "Coming up": which series a viewer follows, which followed series has an episode out
 //! that is new to them, and what each followed series releases next. The Apple apps and the web each held this rule
 //! and disagreed: an episode was new for 7 days on one and 14 on the other, and "already started" was any progress on
 //! the TV but over 2% on the iPhone.

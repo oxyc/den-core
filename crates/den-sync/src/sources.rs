@@ -1,4 +1,4 @@
-//! Source discovery's outcome (den#723): what a title's source lookup means once its replies are in, and how long a
+//! Source discovery's outcome: what a title's source lookup means once its replies are in, and how long a
 //! client waits on one. Every client asks here, so "confirmed empty", "unknown" and "keep the old list" mean the same
 //! thing on every platform. Clients keep the requests, timers, aborts and copy.
 //!
@@ -75,7 +75,7 @@ fn degradation_scope(reason: &str) -> Option<&'static str> {
     }
 }
 
-/// `source_outcome`: `imdb`, `replies` and `prior` (den#723; the request and answer are documented in its PR).
+/// `source_outcome`: `imdb`, `replies` and `prior`.
 pub fn outcome(input: &Map<String, Value>) -> Result<Value, String> {
     // The list on screen before this lookup: kept, with the caveat it was shown with, when this one can't replace it.
     let prior = field(input, "prior", Value::as_object)?;

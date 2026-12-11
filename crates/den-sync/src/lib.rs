@@ -349,9 +349,9 @@ enum Request {
         now: u64,
         retry_after: Option<u64>,
     },
-    /// den#723: a title's source lookup replies → its result, the list to show, and whether it may fade the title.
+    /// A title's source lookup replies → its result, the list to show, and whether it may fade the title.
     SourceOutcome(serde_json::Map<String, Value>),
-    /// den#723: how long a source lookup has waited → its phase, and when its one automatic retry runs.
+    /// How long a source lookup has waited → its phase, and when its one automatic retry runs.
     SourceWait(serde_json::Map<String, Value>),
     /// den-spec source-presentation-v1: one stream's neutral controls, display and genuine media facts.
     SourceProject {
