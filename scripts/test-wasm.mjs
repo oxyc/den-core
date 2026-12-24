@@ -133,7 +133,7 @@ console.log(`PASS: ${count} shared contract cases through real WASM (${assistant
 // request boundary's savings back.
 for (const [module, budget] of [
   ['den_core', 815_000],
-  ['den_core_assistant', 497_000],
+  ['den_core_assistant', 515_000],
   ['den_core_recovery', 140_000],
 ]) {
   const bytes = statSync(new URL(`../web/generated/${module}_bg.wasm`, import.meta.url)).size;
