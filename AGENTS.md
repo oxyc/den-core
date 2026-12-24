@@ -1,37 +1,44 @@
-# Repository agent instructions
+# Contributing to den-core
 
-## What deserves fixing
+den-core holds the shared, pure Rust policy crates used by Den's clients (Apple TV, iPhone, iPad, Den Web and
+smart TVs). `README.md` documents the crates, toolchain versions, bindings and release flow; read it before
+changing behavior.
 
-Den is a household app: one owner, a few family members, one Apple TV, a homelab box. There is no
-adversary inside the household, and diagnostics go to our own already-redacted log collector. Judge
-every finding against that, not against a bank.
+## Build and test
 
-**Worth fixing (and filing, if you can't fix it now):**
-- A person can hit it in normal use and sees something wrong, missing or stuck: wrong audio
-  language, skip-credits at the wrong time, no next episode, an empty row, a frozen overlay.
-- Data people care about is lost or wrong: watch progress, seen marks, watchlist, library.
-- A security hole reachable from the public internet (den-edge public names, public media listener).
-- Slowness a person can feel, with a measurement or a trace showing it.
-- A failing or flaky gate (`make verify`, Playwright, the dataset daily run).
+CI (`.github/workflows/ci.yml`) runs checks, WASM, native Apple and vendor verification. Run these locally
+before opening a pull request:
 
-**Not worth an issue, a PR or a comment** — don't file these, don't fix them in passing:
-- Hypothetical failures of local storage: Keychain/SQLite/UserDefaults/filesystem refusing a write,
-  "verify by readback", "fail closed when unreadable", rollback-of-a-failed-rollback, quarantine.
-- Numeric edge cases nobody hits: overflow, saturation, non-finite values, exhausted clocks/epochs.
-- Races and "fence to the exact profile/authority" work without a reproduced user-visible symptom.
-- Removing identifiers from our own diagnostics.
-- Parity for its own sake. Platforms may differ internally; only a user-visible wrong result counts.
-- Localizing rare error or recovery copy, "qualify on hardware" chores, audit/tracker issues.
-- Performance "opportunities" without a measurement of a felt problem.
-- Bundle-size bookkeeping. Don't write size records into this file or into PRs.
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --locked --workspace
+```
 
-**How to work:**
-- Do the task you were given, then stop. Don't audit neighbouring code looking for more.
-- Note anything else you noticed in one line in your final report. File an issue only if it meets
-  the bar above; at most three per session, after searching for an existing one. Never file batches.
-- Smallest fix for the reported symptom, one PR per issue. A PR over ~400 changed lines, or one
-  touching more than one client, needs the owner's go-ahead first.
-- Don't leave draft PRs behind: finish it to mergeable or close it.
-- Fix the same bug on another client only when that client shows the same user-visible symptom.
-- Tests prove the symptom is fixed (E2E/integration preferred). Don't add tests for the cases in the
-  "not worth it" list.
+- `crates/den-store` contract tests read binary vectors from [den-spec](https://github.com/oxyc/den-spec)
+  (as a sibling `../den-spec` checkout or via `DEN_SPEC_DIR`). CI pins `den-spec` to a specific commit in
+  `.github/workflows/ci.yml`; bump that SHA intentionally when taking up new vectors. Set
+  `DEN_SPEC_OPTIONAL=1` only when running without a spec checkout.
+- When changing anything that reaches `bindings/native` or `bindings/web`, rebuild and verify the bindings
+  with `bash scripts/build-bindings.sh` (and `node scripts/test-wasm.mjs`, `node scripts/test-wasm-lifecycle.mjs`,
+  `node scripts/test-vendor.mjs`). Do not hand-edit generated bindings.
+- After a dependency change, refresh `THIRD-PARTY-LICENSES.md` with `node scripts/third-party-licenses.mjs`.
+
+## Conventions
+
+- **Pure by contract.** `den-sync` has no clocks, storage, network, credentials or async runtime; every time
+  and external fact arrives as input.
+- **No provider logic in client bindings.** `crates/den-sync` and the native/WASM bindings carry only
+  provider-neutral rules and playback facts. Provider-specific queue policy lives in
+  `crates/den-provider-policy` and must never become a dependency of `bindings/native` or `bindings/web`.
+- **Add new ops to the contract fixture.** Every `den-sync` request variant gets a case in
+  `crates/den-sync/tests/fixtures/policy-v1.json`, which `shared_binding_contract` exercises across Rust,
+  Swift and WASM.
+- **Keep `SOURCE.json` truthful.** Rebuilding packages via `scripts/vendor.mjs` records tool versions,
+  artifact hashes and `cargoFeatures` so consumers can verify what went into each build.
+
+## Pull requests
+
+- Keep changes focused — one fix or rule change per PR, with tests that prove the behavior.
+- Comments explain what the code does and why, never review history or private issue trackers.
+- Do not commit secrets, credentials or real release/user data in fixtures.
