@@ -38,7 +38,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: checks
+          shared-key: checks-${{ hashFiles('Cargo.toml') }}
       - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
         with:
           tool: nextest
@@ -51,7 +51,8 @@ jobs:
   wasm:
     runs-on: ubuntu-latest
     env:
-      # Compare rust-src inputs by checksum rather than fresh-runner mtime so cached build-std artifacts stay warm.
+      CARGO_INCREMENTAL: "0"
+      # Compare source inputs by checksum rather than checkout mtime so cached build-std artifacts stay warm.
       CARGO_UNSTABLE_CHECKSUM_FRESHNESS: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -60,17 +61,18 @@ jobs:
           toolchain: 1.95.0
           targets: wasm32-unknown-unknown
           components: rust-src
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: wasm-registry
-          cache-targets: false
-          cache-all-crates: true
-      # Swatinem/rust-cache's target cleanup deletes crates absent from Cargo.lock (core, std, compiler_builtins,
-      # etc.), which forced every run to rebuild build-std from scratch. Cache target/ directly instead.
+      # Cargo's checksum-freshness still checks mtimes for build.rs inputs (compiler_builtins/std); pin
+      # rust-src timestamps so fresh runner installs match the cached build-std fingerprints.
+      - name: Normalize rust-src timestamps
+        run: find "$(rustc --print sysroot)/lib/rustlib/src/rust" -type f -exec touch -t 202501010000 {} +
+      # Cache target/ and ~/.cargo/registry (including unpacked src/) directly: Swatinem/rust-cache strips
+      # non-Cargo.lock build-std crates from target/ and registry/src, forcing build.rs and std rebuilds.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: target
-          key: v1-target-wasm-${{ runner.os }}-${{ runner.arch }}-1.95.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'scripts/build-bindings.sh', 'scripts/build-tizen3-core.mjs') }}
+          path: |
+            target
+            ~/.cargo/registry
+          key: v2-wasm-${{ runner.os }}-${{ runner.arch }}-1.95.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'scripts/build-bindings.sh', 'scripts/build-tizen3-core.mjs') }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
@@ -104,7 +106,8 @@ jobs:
   native:
     runs-on: macos-26
     env:
-      # Compare rust-src inputs by checksum rather than fresh-runner mtime so cached build-std artifacts stay warm.
+      CARGO_INCREMENTAL: "0"
+      # Compare source inputs by checksum rather than checkout mtime so cached build-std artifacts stay warm.
       CARGO_UNSTABLE_CHECKSUM_FRESHNESS: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -113,17 +116,18 @@ jobs:
           toolchain: 1.95.0
           targets: aarch64-apple-tvos,aarch64-apple-tvos-sim,aarch64-apple-ios,aarch64-apple-ios-sim
           components: llvm-tools-preview, rust-src
-      # Cache ~/.cargo/registry (including build-std crates) via rust-cache without its target cleanup,
-      # which otherwise strips core/std/compiler_builtins from target/native-cross.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: native-registry
-          cache-targets: false
-          cache-all-crates: true
+      # Cargo's checksum-freshness still checks mtimes for build.rs inputs (compiler_builtins/std); pin
+      # rust-src timestamps so fresh runner installs match the cached build-std fingerprints.
+      - name: Normalize rust-src timestamps
+        run: find "$(rustc --print sysroot)/lib/rustlib/src/rust" -type f -exec touch -t 202501010000 {} +
+      # Cache target/ and ~/.cargo/registry (including unpacked src/) directly: Swatinem/rust-cache strips
+      # non-Cargo.lock build-std crates from target/native-cross and registry/src.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: target
-          key: v1-target-native-${{ runner.os }}-${{ runner.arch }}-1.95.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'scripts/build-bindings.sh', 'scripts/rustc-apple-deployment.sh') }}
+          path: |
+            target
+            ~/.cargo/registry
+          key: v2-native-${{ runner.os }}-${{ runner.arch }}-1.95.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'scripts/build-bindings.sh', 'scripts/rustc-apple-deployment.sh') }}
       - run: bash scripts/build-bindings.sh --only native
       - run: swift build --package-path Swift
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
