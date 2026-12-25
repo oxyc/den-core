@@ -5,6 +5,7 @@ members = [
     "crates/den-store",
     "crates/den-assistant",
     "bindings/native",
+    "bindings/uniffi-bindgen",
     "bindings/web",
     "bindings/web-startup",
     "bindings/web-deferred",
@@ -51,6 +52,39 @@ x-wing = { version = "0.1.1", default-features = false, features = ["hazmat"] }
 den-sync = { path = "crates/den-sync" }
 den-assistant = { path = "crates/den-assistant" }
 den-store = { path = "crates/den-store" }
+
+# Optimize third-party dependencies in dev/test builds (crypto, compression, serde) while keeping workspace
+# crates unoptimized for fast incremental rebuilds. Leave UniFFI codegen crates at opt-level 0: they never run
+# in tests and compiling them with -O2 adds minutes to cold native/checks builds.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.uniffi]
+opt-level = 0
+
+[profile.dev.package.uniffi_bindgen]
+opt-level = 0
+
+[profile.dev.package.uniffi_udl]
+opt-level = 0
+
+[profile.dev.package.uniffi_parse_rs]
+opt-level = 0
+
+[profile.dev.package.uniffi_pipeline]
+opt-level = 0
+
+[profile.dev.package.goblin]
+opt-level = 0
+
+[profile.dev.package.weedle2]
+opt-level = 0
+
+[profile.dev.package.clap_builder]
+opt-level = 0
+
+[profile.dev.package.askama]
+opt-level = 0
 
 # One Argon2id at 64 MiB, t = 3 takes seconds unoptimised; the tests run several.
 [profile.dev.package.argon2]

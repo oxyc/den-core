@@ -14,11 +14,3 @@ uniffi = "0.33"
 
 [dev-dependencies]
 serde_json.workspace = true
-
-[[bin]]
-name = "uniffi-bindgen"
-path = "uniffi-bindgen.rs"
-required-features = ["bindgen"]
-
-[features]
-bindgen = ["uniffi/cli"]
