@@ -62,8 +62,15 @@ jobs:
           components: rust-src
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: wasm
+          shared-key: wasm-registry
+          cache-targets: false
           cache-all-crates: true
+      # Swatinem/rust-cache's target cleanup deletes crates absent from Cargo.lock (core, std, compiler_builtins,
+      # etc.), which forced every run to rebuild build-std from scratch. Cache target/ directly instead.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target
+          key: v1-target-wasm-${{ runner.os }}-${{ runner.arch }}-1.95.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'scripts/build-bindings.sh', 'scripts/build-tizen3-core.mjs') }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
@@ -106,13 +113,17 @@ jobs:
           toolchain: 1.95.0
           targets: aarch64-apple-tvos,aarch64-apple-tvos-sim,aarch64-apple-ios,aarch64-apple-ios-sim
           components: llvm-tools-preview, rust-src
-      # Every Apple target's release build, across runs. Keyed on the toolchain and Cargo.lock by default.
+      # Cache ~/.cargo/registry (including build-std crates) via rust-cache without its target cleanup,
+      # which otherwise strips core/std/compiler_builtins from target/native-cross.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # build-bindings keeps the cross-target build-std trees under target/native-cross so this cache can
-          # restore them. Include the two scripts that define their deployment metadata in the cache identity.
-          shared-key: native-${{ hashFiles('scripts/build-bindings.sh', 'scripts/rustc-apple-deployment.sh') }}
+          shared-key: native-registry
+          cache-targets: false
           cache-all-crates: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target
+          key: v1-target-native-${{ runner.os }}-${{ runner.arch }}-1.95.0-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'scripts/build-bindings.sh', 'scripts/rustc-apple-deployment.sh') }}
       - run: bash scripts/build-bindings.sh --only native
       - run: swift build --package-path Swift
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
