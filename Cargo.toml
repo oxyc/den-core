@@ -5,6 +5,7 @@ members = [
     "crates/den-store",
     "crates/den-assistant",
     "bindings/native",
+    "bindings/uniffi-bindgen",
     "bindings/web",
     "bindings/web-startup",
     "bindings/web-deferred",
@@ -51,6 +52,11 @@ x-wing = { version = "0.1.1", default-features = false, features = ["hazmat"] }
 den-sync = { path = "crates/den-sync" }
 den-assistant = { path = "crates/den-assistant" }
 den-store = { path = "crates/den-store" }
+
+# Optimize third-party dependencies in dev/test builds (crypto, compression, serde) while keeping workspace
+# crates unoptimized for fast incremental rebuilds.
+[profile.dev.package."*"]
+opt-level = 2
 
 # One Argon2id at 64 MiB, t = 3 takes seconds unoptimised; the tests run several.
 [profile.dev.package.argon2]

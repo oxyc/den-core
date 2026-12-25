@@ -502,6 +502,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "den-uniffi-bindgen"
+version = "0.2.2"
+dependencies = [
+ "uniffi",
+]
+
+[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

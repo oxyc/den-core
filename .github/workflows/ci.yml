@@ -39,7 +39,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: checks
-      # The format gate, then `cargo test --locked --workspace` (den-sync, den-store, ...).
+      - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        with:
+          tool: nextest
+      # The format gate, then workspace tests (via cargo-nextest + doc-tests).
       - run: bash scripts/build-bindings.sh --only checks
         env:
           DEN_SPEC_DIR: ${{ github.workspace }}/den-spec-checkout
@@ -47,6 +50,9 @@ jobs:
 
   wasm:
     runs-on: ubuntu-latest
+    env:
+      # Compare rust-src inputs by checksum rather than fresh-runner mtime so cached build-std artifacts stay warm.
+      CARGO_UNSTABLE_CHECKSUM_FRESHNESS: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
@@ -57,6 +63,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: wasm
+          cache-all-crates: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
@@ -88,20 +95,24 @@ jobs:
             web-tizen3/generated
 
   native:
-    runs-on: macos-26
+    runs-on: macos-15
+    env:
+      # Compare rust-src inputs by checksum rather than fresh-runner mtime so cached build-std artifacts stay warm.
+      CARGO_UNSTABLE_CHECKSUM_FRESHNESS: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
           toolchain: 1.95.0
           targets: aarch64-apple-tvos,aarch64-apple-tvos-sim,aarch64-apple-ios,aarch64-apple-ios-sim
-          components: llvm-tools-preview
+          components: llvm-tools-preview, rust-src
       # Every Apple target's release build, across runs. Keyed on the toolchain and Cargo.lock by default.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # build-bindings keeps the cross-target build-std trees under target/native-cross so this cache can
           # restore them. Include the two scripts that define their deployment metadata in the cache identity.
           shared-key: native-${{ hashFiles('scripts/build-bindings.sh', 'scripts/rustc-apple-deployment.sh') }}
+          cache-all-crates: true
       - run: bash scripts/build-bindings.sh --only native
       - run: swift build --package-path Swift
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
