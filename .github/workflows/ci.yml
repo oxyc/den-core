@@ -102,7 +102,7 @@ jobs:
             web-tizen3/generated
 
   native:
-    runs-on: macos-15
+    runs-on: macos-26
     env:
       # Compare rust-src inputs by checksum rather than fresh-runner mtime so cached build-std artifacts stay warm.
       CARGO_UNSTABLE_CHECKSUM_FRESHNESS: "true"
